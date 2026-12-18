@@ -1,0 +1,3247 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GasBayar — Pembayaran Tagihan Multi-Layanan & Isi Pulsa</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Font Awesome 6 CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Custom Styles -->
+  <style>
+/* === css/style.css === */
+/* =========================================================
+   GasBayar Custom Styles (Desktop-First Enhancement & Print)
+   ========================================================= */
+
+:root {
+  --transition-fast: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Custom Scrollbar untuk Desktop yang lebih rapi */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}
+
+/* Smooth Section Fade-In Animation */
+.fade-in {
+  animation: fadeInSlide 0.25s ease-out;
+}
+@keyframes fadeInSlide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Active Sidebar Link */
+.nav-item {
+  color: #475569;
+}
+.dark .nav-item {
+  color: #cbd5e1;
+}
+.nav-item:hover {
+  background-color: #f1f5f9;
+  color: #1e293b;
+}
+.dark .nav-item:hover {
+  background-color: rgba(30, 41, 59, 0.8);
+  color: #ffffff;
+}
+.nav-item.active {
+  background: linear-gradient(135deg, #4f46e5, #4338ca);
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+}
+
+/* Selected Payment Method Card */
+.pay-method-card.selected {
+  border-color: #4f46e5;
+  background-color: rgba(79, 70, 229, 0.06);
+}
+.dark .pay-method-card.selected {
+  border-color: #818cf8;
+  background-color: rgba(79, 70, 229, 0.18);
+}
+
+/* Toast Animation */
+.toast-item {
+  animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* =========================================================
+   Print Media Query — Hanya cetak area struk pembayaran
+   ========================================================= */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  #receiptModal {
+    position: static !important;
+    display: block !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+  #receiptModal > div {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    max-width: 420px !important;
+    margin: 0 auto !important;
+  }
+  #receiptPrintArea {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}
+  </style>
+
+  <!-- External Utility Libraries via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" aria-live="polite" class="fixed top-5 right-5 z-[100] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden lg:hidden no-print"></div>
+
+  <!-- App Shell (Desktop-First Sidebar Layout) -->
+  <div class="min-h-screen flex no-print">
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" aria-label="Navigasi Utama" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 shrink-0">
+      <!-- Brand Logo -->
+      <div class="h-20 px-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-brand-500/25">
+            <i class="fa-solid fa-wallet text-lg"></i>
+          </div>
+          <div>
+            <span class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">Gas<span class="text-brand-500">Bayar</span></span>
+            <p class="text-[11px] font-medium text-slate-400 -mt-0.5">Multi-Bill & Top-Up</p>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" aria-label="Tutup Menu" class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Menu Links -->
+      <nav class="flex-1 overflow-y-auto px-4 py-5 space-y-1.5">
+        <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Menu Utama</p>
+        <button data-section="dashboard" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <i class="fa-solid fa-house w-5 text-center"></i>
+          <span>Dashboard</span>
+        </button>
+        <button data-section="tagihan" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i>
+          <span>Bayar Tagihan</span>
+        </button>
+        <button data-section="spp" class="nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <span class="flex items-center gap-3.5">
+            <i class="fa-solid fa-graduation-cap w-5 text-center"></i>
+            <span>Biaya Kuliah / SPP</span>
+          </span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Unggulan</span>
+        </button>
+        <button data-section="pulsa" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <i class="fa-solid fa-mobile-screen-button w-5 text-center"></i>
+          <span>Isi Pulsa & Paket</span>
+        </button>
+        <button data-section="riwayat" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i>
+          <span>Riwayat Transaksi</span>
+        </button>
+
+        <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+          <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Lainnya</p>
+          <button data-section="profil" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+            <i class="fa-solid fa-user-circle w-5 text-center"></i>
+            <span>Profil & Akun</span>
+          </button>
+          <button data-section="bantuan" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+            <i class="fa-solid fa-circle-question w-5 text-center"></i>
+            <span>Bantuan & Data Uji</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- User Mini Card -->
+      <div class="p-4 border-t border-slate-100 dark:border-slate-800">
+        <button data-section="profil" class="nav-shortcut w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-left">
+          <div id="sidebarAvatar" class="w-10 h-10 rounded-full bg-brand-500 text-white font-bold flex items-center justify-center shrink-0">
+            G
+          </div>
+          <div class="min-w-0 flex-1">
+            <p id="sidebarUserName" class="text-sm font-bold truncate">Tamu Simulasi</p>
+            <p id="sidebarUserStatus" class="text-xs text-slate-500 dark:text-slate-400 truncate">Klik untuk Login</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Sticky Desktop Topbar -->
+      <header class="sticky top-0 z-30 h-20 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="openSidebarBtn" aria-label="Buka Menu" class="lg:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="pageTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate">Dashboard</h1>
+            <p id="pageSubtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Kelola tagihan rutin, SPP kuliah, dan pulsa dalam satu layar.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <!-- Balance Pill -->
+          <div class="hidden sm:flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-900/30 border border-brand-100 dark:border-brand-800/60">
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">Saldo Simulasi</p>
+              <p id="headerBalance" class="text-sm font-extrabold text-brand-700 dark:text-white">Rp 0</p>
+            </div>
+            <button id="openTopupBtn" title="Isi Saldo Simulasi" class="w-8 h-8 rounded-lg bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition">
+              <i class="fa-solid fa-plus text-xs"></i>
+            </button>
+          </div>
+
+          <!-- Dark Mode Toggle -->
+          <button id="themeToggleBtn" aria-label="Ganti Tema Gelap atau Terang" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-amber-300 transition">
+            <i id="themeIcon" class="fa-solid fa-moon"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content Container -->
+      <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+
+        <!-- ==================== SECTION 1: DASHBOARD ==================== -->
+        <section id="section-dashboard" class="app-section space-y-8 fade-in">
+          <!-- Top Hero Grid (Desktop 12-col) -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <!-- Wallet Balance Hero Card -->
+            <div class="xl:col-span-7 relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-slate-900 text-white p-7 shadow-xl shadow-brand-600/20 flex flex-col justify-between min-h-[220px]">
+              <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-cyan-400/20 blur-2xl"></div>
+              <div class="absolute -left-10 -bottom-16 w-48 h-48 rounded-full bg-indigo-400/20 blur-2xl"></div>
+
+              <div class="relative flex items-start justify-between gap-4">
+                <div>
+                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm">
+                    <i class="fa-solid fa-shield-halved text-emerald-300"></i> Mode Simulasi Aktif
+                  </span>
+                  <p class="mt-4 text-sm text-indigo-100">Total Saldo GasBayar</p>
+                  <h2 id="dashBalance" class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">Rp 0</h2>
+                </div>
+                <button id="quickTopupBtn" class="px-4 py-2.5 rounded-xl bg-white text-brand-700 hover:bg-indigo-50 font-bold text-sm shadow-sm flex items-center gap-2 transition">
+                  <i class="fa-solid fa-circle-plus"></i> Isi Saldo
+                </button>
+              </div>
+
+              <div class="relative mt-6 pt-5 border-t border-white/15 grid grid-cols-3 gap-4 text-sm">
+                <div>
+                  <p class="text-indigo-200 text-xs">Total Transaksi</p>
+                  <p id="dashTxCount" class="font-bold text-lg">0</p>
+                </div>
+                <div>
+                  <p class="text-indigo-200 text-xs">Total Pengeluaran</p>
+                  <p id="dashTotalSpent" class="font-bold text-lg">Rp 0</p>
+                </div>
+                <div>
+                  <p class="text-indigo-200 text-xs">Status Akun</p>
+                  <p id="dashActiveUser" class="font-bold text-lg truncate">Tamu</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Promo Banner Card -->
+            <div class="xl:col-span-5 rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white p-7 shadow-lg flex flex-col justify-between relative overflow-hidden">
+              <div class="absolute right-0 bottom-0 opacity-15 text-[140px] leading-none pointer-events-none">
+                <i class="fa-solid fa-bolt"></i>
+              </div>
+              <div class="relative">
+                <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-black/20">Promo Mahasiswa & Rumah Tangga</span>
+                <h3 class="text-2xl font-extrabold mt-4 leading-snug">Bebas Biaya Admin Pembayaran SPP & Listrik!</h3>
+                <p class="text-sm text-emerald-50 mt-2">Coba fitur unggulan bayar multi-cicilan SPP sekaligus dalam satu kali transaksi dengan bukti struk PDF otomatis.</p>
+              </div>
+              <div class="relative mt-6 flex flex-wrap gap-2.5">
+                <button data-section="spp" class="nav-shortcut px-4 py-2.5 rounded-xl bg-white text-teal-800 font-bold text-sm hover:bg-emerald-50 transition">
+                  Coba Bayar SPP <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+                <button data-section="bantuan" class="nav-shortcut px-4 py-2.5 rounded-xl bg-teal-900/40 hover:bg-teal-900/60 text-white font-semibold text-sm transition">
+                  Lihat Nomor Uji
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Access Services -->
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white">Akses Cepat Layanan</h3>
+              <span class="text-xs text-slate-500 dark:text-slate-400">Pilih kategori untuk langsung membayar</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+              <button data-quick-bill="pln" class="service-card group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl hover:border-amber-400 hover:shadow-md transition text-left">
+                <div class="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+                  <i class="fa-solid fa-bolt"></i>
+                </div>
+                <p class="font-bold text-sm">Listrik PLN</p>
+                <p class="text-xs text-slate-500 mt-0.5">Pascabayar</p>
+              </button>
+
+              <button data-quick-bill="pdam" class="service-card group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl hover:border-sky-400 hover:shadow-md transition text-left">
+                <div class="w-12 h-12 rounded-xl bg-sky-100 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+                  <i class="fa-solid fa-droplet"></i>
+                </div>
+                <p class="font-bold text-sm">Air PDAM</p>
+                <p class="text-xs text-slate-500 mt-0.5">Tagihan Bulanan</p>
+              </button>
+
+              <button data-quick-bill="internet" class="service-card group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl hover:border-violet-400 hover:shadow-md transition text-left">
+                <div class="w-12 h-12 rounded-xl bg-violet-100 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+                  <i class="fa-solid fa-wifi"></i>
+                </div>
+                <p class="font-bold text-sm">Internet & TV</p>
+                <p class="text-xs text-slate-500 mt-0.5">IndiHome, Biznet</p>
+              </button>
+
+              <button data-quick-bill="seminar" class="service-card group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl hover:border-rose-400 hover:shadow-md transition text-left">
+                <div class="w-12 h-12 rounded-xl bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+                  <i class="fa-solid fa-ticket"></i>
+                </div>
+                <p class="font-bold text-sm">Seminar/Event</p>
+                <p class="text-xs text-slate-500 mt-0.5">Tiket & Workshop</p>
+              </button>
+
+              <button data-section="spp" class="nav-shortcut group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl hover:border-brand-500 hover:shadow-md transition text-left">
+                <div class="w-12 h-12 rounded-xl bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+                  <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <p class="font-bold text-sm">SPP Kuliah</p>
+                <p class="text-xs text-slate-500 mt-0.5">NIM & Kode Bayar</p>
+              </button>
+
+              <button data-section="pulsa" class="nav-shortcut group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl hover:border-emerald-400 hover:shadow-md transition text-left">
+                <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+                  <i class="fa-solid fa-signal"></i>
+                </div>
+                <p class="font-bold text-sm">Pulsa & Data</p>
+                <p class="text-xs text-slate-500 mt-0.5">6 Provider Utama</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- Recent Transactions Widget -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-bold">Aktivitas Transaksi Terakhir</h3>
+              <button data-section="riwayat" class="nav-shortcut text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">Lihat Semua →</button>
+            </div>
+            <div id="dashRecentList" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 2: BAYAR TAGIHAN UMUM ==================== -->
+        <section id="section-tagihan" class="app-section hidden space-y-6 fade-in">
+          <!-- Category Selector Tabs -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <button data-category="pln" class="bill-cat-btn flex items-center gap-3 p-4 rounded-2xl border-2 transition text-left">
+              <span class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-bolt"></i></span>
+              <div><p class="font-bold text-sm">Listrik PLN</p><p class="text-[11px] text-slate-500">12 Digit Angka</p></div>
+            </button>
+            <button data-category="pdam" class="bill-cat-btn flex items-center gap-3 p-4 rounded-2xl border-2 transition text-left">
+              <span class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/30 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-droplet"></i></span>
+              <div><p class="font-bold text-sm">Air PDAM</p><p class="text-[11px] text-slate-500">8–10 Digit Angka</p></div>
+            </button>
+            <button data-category="internet" class="bill-cat-btn flex items-center gap-3 p-4 rounded-2xl border-2 transition text-left">
+              <span class="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-900/30 text-violet-600 flex items-center justify-center"><i class="fa-solid fa-wifi"></i></span>
+              <div><p class="font-bold text-sm">Internet & TV</p><p class="text-[11px] text-slate-500">10–12 Digit Angka</p></div>
+            </button>
+            <button data-category="seminar" class="bill-cat-btn flex items-center gap-3 p-4 rounded-2xl border-2 transition text-left">
+              <span class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/30 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-ticket"></i></span>
+              <div><p class="font-bold text-sm">Seminar / Event</p><p class="text-[11px] text-slate-500">Kode Alphanumeric</p></div>
+            </button>
+          </div>
+
+          <!-- Two-Column Desktop Form & Result -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Input Form Card -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+              <form id="billForm" novalidate class="space-y-4">
+                <div>
+                  <label id="billCustomerLabel" for="billCustomerInput" class="block text-sm font-bold mb-1.5">ID Pelanggan PLN</label>
+                  <div class="relative">
+                    <input id="billCustomerInput" type="text" autocomplete="off" placeholder="Masukkan 12 digit ID Pelanggan" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none font-mono text-sm transition" />
+                  </div>
+                  <p id="billInputHint" class="text-xs text-slate-500 mt-1.5">Minimal 8–12 digit angka tanpa spasi.</p>
+                  <p id="billErrorMsg" class="text-xs font-semibold text-rose-600 dark:text-rose-400 mt-1 hidden"></p>
+                </div>
+
+                <button id="btnCheckBill" type="submit" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-600/20 flex items-center justify-center gap-2 transition">
+                  <i class="fa-solid fa-magnifying-glass"></i> Cek Tagihan
+                </button>
+              </form>
+
+              <!-- Quick Fill Dummy Chips -->
+              <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2.5">Data Uji Cepat (Klik untuk mengisi):</p>
+                <div id="billDummyChips" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+
+            <!-- Inquiry Result Area -->
+            <div class="lg:col-span-7">
+              <div id="billLoading" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+                <div class="w-12 h-12 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto"></div>
+                <p class="mt-4 font-bold text-sm">Menghubungi sistem penyedia layanan...</p>
+                <p class="text-xs text-slate-500 mt-1">Sedang mengambil rincian tagihan Anda</p>
+              </div>
+
+              <div id="billResultCard" class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-slate-400">
+                <i class="fa-solid fa-receipt text-4xl mb-3 opacity-50"></i>
+                <p class="font-semibold text-sm text-slate-600 dark:text-slate-300">Rincian tagihan akan muncul di sini</p>
+                <p class="text-xs mt-1">Masukkan nomor pelanggan di sebelah kiri lalu klik <strong>Cek Tagihan</strong>.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 3: BIAYA KULIAH / SPP ==================== -->
+        <section id="section-spp" class="app-section hidden space-y-6 fade-in">
+          <!-- Mode Switcher Tabs -->
+          <div class="bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 inline-flex flex-wrap gap-2">
+            <button data-mode="nim" class="spp-mode-btn px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2">
+              <i class="fa-solid fa-id-card"></i> Cek via NIM (Cicilan Semester)
+            </button>
+            <button data-mode="kode" class="spp-mode-btn px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2">
+              <i class="fa-solid fa-barcode"></i> Cek via No. / Kode Tagihan
+            </button>
+          </div>
+
+          <!-- Panel A: Input NIM (12 Digit) -->
+          <div id="sppNimPanel" class="space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+              <form id="sppNimForm" novalidate class="flex flex-col md:flex-row gap-4 items-start">
+                <div class="flex-1 w-full">
+                  <label for="sppNimInput" class="block text-sm font-bold mb-1.5">Nomor Induk Mahasiswa (NIM)</label>
+                  <input id="sppNimInput" type="text" maxlength="12" placeholder="Masukkan 12 digit NIM (contoh: 231011400001)" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-brand-500 outline-none font-mono text-sm" />
+                  <p id="sppNimError" class="text-xs font-semibold text-rose-600 dark:text-rose-400 mt-1 hidden"></p>
+                </div>
+                <button type="submit" class="w-full md:w-auto md:mt-7 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-600/20 flex items-center justify-center gap-2 transition shrink-0">
+                  <i class="fa-solid fa-search"></i> Lihat Tagihan Semester
+                </button>
+              </form>
+              <div class="mt-4 flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">NIM Demo:</span>
+                <div id="sppNimDummyChips" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+
+            <div id="sppNimLoading" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+              <div class="w-12 h-12 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto"></div>
+              <p class="mt-4 font-bold text-sm">Memuat data akademik & rincian cicilan SPP...</p>
+            </div>
+
+            <div id="sppNimResult"></div>
+          </div>
+
+          <!-- Panel B: Input Kode Tagihan -->
+          <div id="sppKodePanel" class="hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+              <form id="sppKodeForm" novalidate class="flex flex-col md:flex-row gap-4 items-start">
+                <div class="flex-1 w-full">
+                  <label for="sppKodeInput" class="block text-sm font-bold mb-1.5">Nomor / Kode Tagihan Kuliah</label>
+                  <input id="sppKodeInput" type="text" placeholder="Contoh: 986248962486438" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-brand-500 outline-none font-mono text-sm" />
+                  <p id="sppKodeError" class="text-xs font-semibold text-rose-600 dark:text-rose-400 mt-1 hidden"></p>
+                </div>
+                <button type="submit" class="w-full md:w-auto md:mt-7 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-600/20 flex items-center justify-center gap-2 transition shrink-0">
+                  <i class="fa-solid fa-magnifying-glass"></i> Cek Kode Tagihan
+                </button>
+              </form>
+              <div class="mt-4 flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Kode Demo:</span>
+                <div id="sppKodeDummyChips" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+
+            <div id="sppKodeLoading" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+              <div class="w-12 h-12 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto"></div>
+              <p class="mt-4 font-bold text-sm">Mencari detail kode tagihan...</p>
+            </div>
+
+            <div id="sppKodeResult"></div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 4: PULSA & PAKET DATA ==================== -->
+        <section id="section-pulsa" class="app-section hidden space-y-6 fade-in">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Left: Provider, Number & Nominal -->
+            <div class="lg:col-span-8 space-y-6">
+              <!-- Provider Grid -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-bold text-sm">1. Pilih Provider (atau ketik Nomor HP untuk deteksi otomatis)</h3>
+                </div>
+                <div id="providerGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3"></div>
+              </div>
+
+              <!-- Phone Input & Product Selector -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label for="pulsaPhoneInput" class="text-sm font-bold">2. Nomor HP Tujuan</label>
+                    <span id="detectedProviderBadge" class="hidden text-xs font-bold px-2.5 py-0.5 rounded-full"></span>
+                  </div>
+                  <input id="pulsaPhoneInput" type="tel" maxlength="13" placeholder="08xxxxxxxxxx (10–13 digit)" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-2 focus:ring-brand-500 outline-none font-mono text-base" />
+                  <p id="pulsaPhoneError" class="text-xs font-semibold text-rose-600 dark:text-rose-400 mt-1 hidden"></p>
+                  <p class="text-[11px] text-slate-400 mt-1.5">Prefix contoh: 0812 (Telkomsel), 0817 (XL), 0857 (Indosat), 0896 (Tri), 0881 (Smartfren), 0838 (Axis).</p>
+                </div>
+
+                <!-- Tab Pulsa vs Paket Data -->
+                <div>
+                  <div class="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-3 mb-4">
+                    <button data-type="pulsa" class="pulsa-type-btn px-4 py-2 rounded-xl text-sm font-bold transition">Isi Pulsa</button>
+                    <button data-type="data" class="pulsa-type-btn px-4 py-2 rounded-xl text-sm font-bold transition">Paket Data Internet</button>
+                  </div>
+
+                  <!-- Nominal Pulsa Grid -->
+                  <div id="pulsaNominalPanel" class="space-y-4">
+                    <div id="pulsaNominalGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+                    <!-- Custom Nominal -->
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+                      <label for="pulsaCustomInput" class="block text-xs font-bold text-slate-500 mb-1.5">Atau Masukkan Nominal Custom (Rp5.000 – Rp1.000.000, kelipatan Rp1.000)</label>
+                      <div class="flex gap-2">
+                        <input id="pulsaCustomInput" type="number" min="5000" max="1000000" step="1000" placeholder="Contoh: 75000" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                        <button id="btnApplyCustomPulsa" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white text-xs font-bold transition">Terapkan</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Paket Data Grid -->
+                  <div id="pulsaDataPanel" class="hidden">
+                    <div id="pulsaDataGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Sticky Order Preview -->
+            <div class="lg:col-span-4 lg:sticky lg:top-28">
+              <div id="pulsaPreviewCard" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-clipboard-check text-brand-500"></i> Preview Pembelian
+                </h3>
+                <div id="pulsaPreviewContent" class="space-y-3 text-sm border-y border-slate-100 dark:border-slate-800 py-4">
+                  <p class="text-slate-400 text-xs text-center py-4">Lengkapi nomor HP dan pilih nominal/paket untuk melihat ringkasan.</p>
+                </div>
+                <button id="btnProceedPulsa" type="button" disabled class="w-full py-3.5 rounded-xl bg-brand-600 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:cursor-not-allowed hover:bg-brand-700 text-white font-bold text-sm transition">
+                  Lanjut ke Pembayaran
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 5: RIWAYAT TRANSAKSI ==================== -->
+        <section id="section-riwayat" class="app-section hidden space-y-6 fade-in">
+          <!-- Stats + Chart Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xl">
+                  <i class="fa-solid fa-money-bill-trend-up"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-500">Total Pengeluaran</p>
+                  <p id="historyTotalSpent" class="text-xl font-extrabold">Rp 0</p>
+                </div>
+              </div>
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center text-xl">
+                  <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-500">Transaksi Berhasil</p>
+                  <p id="historySuccessCount" class="text-xl font-extrabold">0 Transaksi</p>
+                </div>
+              </div>
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex items-center gap-4 sm:col-span-2 lg:col-span-1">
+                <div class="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center text-xl">
+                  <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-500">Rata-rata per Transaksi</p>
+                  <p id="historyAvgTx" class="text-xl font-extrabold">Rp 0</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chart.js Spending Analytics -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-sm">Distribusi Pengeluaran per Kategori</h3>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">Chart.js Live</span>
+              </div>
+              <div class="relative flex-1 min-h-[220px] flex items-center justify-center">
+                <canvas id="expenseChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter & History Table -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row gap-3 md:items-center justify-between">
+              <div class="flex flex-wrap gap-2.5 flex-1">
+                <input id="historySearch" type="text" placeholder="Cari ID transaksi / pelanggan..." class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500 w-full sm:w-56" />
+                <select id="historyFilterCat" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none">
+                  <option value="all">Semua Kategori</option>
+                  <option value="PLN">Listrik PLN</option>
+                  <option value="PDAM">PDAM</option>
+                  <option value="Internet">Internet</option>
+                  <option value="Seminar">Seminar/Event</option>
+                  <option value="SPP">Biaya Kuliah / SPP</option>
+                  <option value="Pulsa & Data">Pulsa & Paket Data</option>
+                </select>
+                <select id="historyFilterMethod" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none">
+                  <option value="all">Semua Metode</option>
+                  <option value="Virtual Account">Virtual Account</option>
+                  <option value="QRIS">QRIS</option>
+                  <option value="Teller / Kasir">Teller / Kasir</option>
+                </select>
+              </div>
+              <button id="btnClearHistory" class="px-4 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/30 hover:bg-rose-100 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center justify-center gap-2 transition shrink-0">
+                <i class="fa-solid fa-trash-can"></i> Hapus Riwayat
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500 dark:text-slate-400">
+                  <tr>
+                    <th class="px-5 py-3.5">ID & Waktu</th>
+                    <th class="px-5 py-3.5">Kategori & Detail</th>
+                    <th class="px-5 py-3.5">Metode</th>
+                    <th class="px-5 py-3.5 text-right">Total</th>
+                    <th class="px-5 py-3.5 text-center">Status</th>
+                    <th class="px-5 py-3.5 text-center">Struk</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+
+            <div id="historyEmptyState" class="hidden py-14 text-center text-slate-400">
+              <i class="fa-solid fa-folder-open text-4xl mb-3 opacity-50"></i>
+              <p class="font-semibold text-sm text-slate-600 dark:text-slate-300">Belum ada riwayat transaksi</p>
+              <p class="text-xs mt-1">Transaksi yang Anda selesaikan akan tersimpan otomatis di browser ini.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 6: PROFIL & FAKE LOGIN ==================== -->
+        <section id="section-profil" class="app-section hidden max-w-3xl mx-auto space-y-6 fade-in">
+          <!-- Logged Out View -->
+          <div id="profileLoggedOutView" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8">
+            <div class="text-center mb-6">
+              <div class="w-16 h-16 rounded-2xl bg-brand-100 dark:bg-brand-900/40 text-brand-600 flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fa-solid fa-user-lock"></i>
+              </div>
+              <h3 class="text-xl font-extrabold">Masuk ke Akun Simulasi</h3>
+              <p class="text-xs text-slate-500 mt-1">Login simulasi (client-side) untuk menampilkan nama Anda pada struk transaksi.</p>
+            </div>
+            <form id="loginForm" class="space-y-4 max-w-md mx-auto">
+              <div>
+                <label for="loginName" class="block text-sm font-bold mb-1">Nama Lengkap</label>
+                <input id="loginName" type="text" required placeholder="Contoh: Budi Santoso" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <div>
+                <label for="loginEmail" class="block text-sm font-bold mb-1">Email</label>
+                <input id="loginEmail" type="email" required placeholder="budi@email.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition">
+                Masuk Sekarang
+              </button>
+            </form>
+          </div>
+
+          <!-- Logged In View -->
+          <div id="profileLoggedInView" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 space-y-6">
+            <div class="flex flex-col sm:flex-row items-center gap-5 pb-6 border-b border-slate-100 dark:border-slate-800">
+              <div id="profileAvatarDisplay" class="w-20 h-20 rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-500 text-white text-3xl font-extrabold flex items-center justify-center">B</div>
+              <div class="text-center sm:text-left flex-1">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Akun Terverifikasi (Simulasi)</span>
+                <h3 id="profileNameDisplay" class="text-2xl font-extrabold mt-1">-</h3>
+                <p id="profileEmailDisplay" class="text-sm text-slate-500">-</p>
+              </div>
+              <button id="btnLogout" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-bold transition">
+                <i class="fa-solid fa-right-from-bracket mr-1.5"></i> Keluar
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                <p class="text-xs text-slate-500">Saldo Simulasi Saat Ini</p>
+                <p id="profileBalanceDisplay" class="text-xl font-extrabold text-brand-600 dark:text-brand-400 mt-1">Rp 0</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-slate-500">Reset Semua Data Demo</p>
+                  <p class="text-[11px] text-slate-400">Kembalikan tagihan & saldo awal</p>
+                </div>
+                <button id="btnResetAllData" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">Reset</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 7: BANTUAN / FAQ & DATA DUMMY ==================== -->
+        <section id="section-bantuan" class="app-section hidden space-y-6 fade-in">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+            <h3 class="text-lg font-extrabold mb-1">Pertanyaan Umum (FAQ)</h3>
+            <p class="text-xs text-slate-500 mb-5">Panduan cepat penggunaan aplikasi simulasi GasBayar.</p>
+            <div id="faqContainer" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+            <h3 class="text-lg font-extrabold mb-1">Daftar Data Dummy Siap Uji</h3>
+            <p class="text-xs text-slate-500 mb-4">Gunakan nomor di bawah ini untuk menguji setiap layanan dan skenario edge case.</p>
+            <div id="dummyReferenceTable" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs"></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1: CHECKOUT & 3 METODE PEMBAYARAN ==================== -->
+  <div id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto">
+      <!-- Header -->
+      <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 id="checkoutTitle" class="text-lg font-extrabold">Konfirmasi Pembayaran</h2>
+          <p class="text-xs text-slate-500">Pilih salah satu metode pembayaran di bawah ini</p>
+        </div>
+        <button id="btnCancelCheckout" aria-label="Tutup" class="w-9 h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 max-h-[75vh] overflow-y-auto space-y-5">
+        <!-- Summary Box -->
+        <div id="checkoutSummaryBox" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 space-y-2 text-sm"></div>
+
+        <!-- Auto Balance Deduction Option -->
+        <div class="p-4 rounded-2xl border border-brand-200 dark:border-brand-800/60 bg-brand-50/50 dark:bg-brand-900/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input id="useBalanceToggle" type="checkbox" checked class="w-4 h-4 accent-brand-600 rounded" />
+            <div>
+              <p class="text-sm font-bold">Potong Saldo Simulasi GasBayar</p>
+              <p id="checkoutBalanceInfo" class="text-xs text-slate-500 dark:text-slate-400">Saldo tersedia: Rp 0</p>
+            </div>
+          </label>
+          <span id="checkoutBalanceWarning" class="hidden text-xs font-bold text-rose-600 bg-rose-100 dark:bg-rose-900/40 px-2.5 py-1 rounded-lg">Saldo tidak cukup!</span>
+        </div>
+
+        <!-- 3 Mandatory Payment Methods -->
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Metode Pembayaran (Wajib Pilih 1)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" data-method="va" class="pay-method-card p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-brand-400 text-left transition">
+              <i class="fa-solid fa-building-columns text-xl text-brand-600 mb-2"></i>
+              <p class="font-bold text-sm">Virtual Account</p>
+              <p class="text-[11px] text-slate-500">BCA, BNI, Mandiri, BRI</p>
+            </button>
+            <button type="button" data-method="qris" class="pay-method-card p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-brand-400 text-left transition">
+              <i class="fa-solid fa-qrcode text-xl text-emerald-600 mb-2"></i>
+              <p class="font-bold text-sm">QRIS</p>
+              <p class="text-[11px] text-slate-500">Scan QR (Batas 5 Menit)</p>
+            </button>
+            <button type="button" data-method="teller" class="pay-method-card p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-brand-400 text-left transition">
+              <i class="fa-solid fa-store text-xl text-amber-600 mb-2"></i>
+              <p class="font-bold text-sm">Teller / Kasir</p>
+              <p class="text-[11px] text-slate-500">Alfamart, Indomaret, Bank</p>
+            </button>
+          </div>
+          <p id="payMethodError" class="text-xs font-bold text-rose-600 mt-2 hidden">Silakan pilih metode pembayaran terlebih dahulu!</p>
+        </div>
+
+        <!-- Method Detail: Virtual Account -->
+        <div id="payDetailVA" class="hidden p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3 bg-slate-50/70 dark:bg-slate-800/40">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label for="vaBankSelect" class="text-xs font-bold">Pilih Bank Tujuan:</label>
+            <select id="vaBankSelect" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
+              <option value="BCA">Bank BCA (VA)</option>
+              <option value="BNI">Bank BNI (VA)</option>
+              <option value="Mandiri">Bank Mandiri (VA)</option>
+              <option value="BRI">Bank BRI (BRIVA)</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div>
+              <p class="text-[11px] text-slate-400">Nomor Virtual Account</p>
+              <p id="vaNumberDisplay" class="font-mono font-extrabold text-base tracking-wider text-brand-600 dark:text-brand-400">-</p>
+            </div>
+            <button id="btnCopyVA" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold">
+              <i class="fa-regular fa-copy mr-1"></i> Salin
+            </button>
+          </div>
+          <ol id="vaInstructionsList" class="list-decimal list-inside text-xs text-slate-600 dark:text-slate-300 space-y-1"></ol>
+        </div>
+
+        <!-- Method Detail: QRIS -->
+        <div id="payDetailQRIS" class="hidden p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 text-center space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-emerald-600"><i class="fa-solid fa-qrcode mr-1"></i> QRIS Nasional (Simulasi)</span>
+            <span class="font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
+              <i class="fa-regular fa-clock mr-1"></i> <span id="qrisTimerDisplay">05:00</span>
+            </span>
+          </div>
+          <div class="inline-block p-3 bg-white rounded-2xl shadow-sm">
+            <div id="qrisCanvasBox" class="flex items-center justify-center"></div>
+          </div>
+          <p class="text-xs text-slate-500">Scan QR di atas menggunakan e-wallet/m-banking, lalu klik <strong>Bayar Sekarang</strong> untuk mensimulasikan pembayaran sukses.</p>
+          <div id="qrisExpiredAlert" class="hidden p-3 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center justify-between">
+            <span>Waktu QRIS telah habis.</span>
+            <button id="btnRegenQR" type="button" class="underline">Buat QR Baru</button>
+          </div>
+        </div>
+
+        <!-- Method Detail: Teller / Kasir -->
+        <div id="payDetailTeller" class="hidden p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+          <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div>
+              <p class="text-[11px] text-slate-400">Kode Pembayaran Kasir / Teller</p>
+              <p id="tellerCodeDisplay" class="font-mono font-extrabold text-base tracking-wider text-amber-600">-</p>
+            </div>
+            <button id="btnCopyTeller" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold">
+              <i class="fa-regular fa-copy mr-1"></i> Salin
+            </button>
+          </div>
+          <div>
+            <p class="text-xs font-bold mb-1.5">Lokasi Gerai / Kantor Kasir Terdekat (Simulasi):</p>
+            <ul id="tellerBranchList" class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300"></ul>
+          </div>
+        </div>
+
+        <!-- Processing Overlay Inside Modal -->
+        <div id="checkoutProcessing" class="hidden py-6 text-center space-y-3">
+          <div class="w-12 h-12 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto"></div>
+          <p class="font-bold text-sm">Memproses pembayaran...</p>
+          <p class="text-xs text-slate-500">Mohon jangan menutup halaman ini</p>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 flex items-center justify-between gap-4">
+        <div>
+          <p class="text-[11px] text-slate-500">Total Pembayaran</p>
+          <p id="checkoutTotalDisplay" class="text-xl font-extrabold text-brand-600 dark:text-brand-400">Rp 0</p>
+        </div>
+        <button id="btnConfirmPay" type="button" class="px-7 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-600/25 flex items-center gap-2 transition">
+          <i class="fa-solid fa-lock"></i> Bayar Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: BUKTI PEMBAYARAN / STRUK ==================== -->
+  <div id="receiptModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto">
+      <!-- Printable Receipt Area -->
+      <div id="receiptPrintArea" class="p-6 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+        <div class="text-center pb-4 border-b border-dashed border-slate-300 dark:border-slate-700">
+          <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto mb-2 no-print">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <p class="text-xs font-bold uppercase tracking-widest text-brand-600">GasBayar — Bukti Transaksi</p>
+          <h3 class="text-lg font-extrabold mt-0.5">Pembayaran Berhasil</h3>
+        </div>
+        <div id="receiptBody" class="py-4 space-y-2.5 text-xs"></div>
+        <div class="pt-3 border-t border-dashed border-slate-300 dark:border-slate-700 text-center text-[11px] text-slate-400">
+          Struk ini adalah bukti pembayaran simulasi yang sah di aplikasi GasBayar.
+        </div>
+      </div>
+
+      <!-- Receipt Action Buttons -->
+      <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2.5 no-print">
+        <button id="btnPrintReceipt" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-print"></i> Cetak Struk
+        </button>
+        <button id="btnDownloadPdf" type="button" class="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-file-pdf"></i> Unduh PDF
+        </button>
+        <button id="btnCloseReceipt" type="button" class="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: ISI SALDO SIMULASI ==================== -->
+  <div id="topupModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">Isi Saldo Simulasi</h3>
+        <button id="btnCloseTopup" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-slate-500">Tambahkan saldo simulasi secara instan untuk keperluan pengujian transaksi.</p>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-amount="500000" class="topup-quick-btn py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 text-xs font-bold">+Rp500rb</button>
+        <button type="button" data-amount="2000000" class="topup-quick-btn py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 text-xs font-bold">+Rp2 Juta</button>
+        <button type="button" data-amount="10000000" class="topup-quick-btn py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 text-xs font-bold">+Rp10 Juta</button>
+      </div>
+      <form id="topupForm" class="space-y-3">
+        <input id="topupAmountInput" type="number" min="10000" max="100000000" step="10000" required placeholder="Atau masukkan nominal (Rp)" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+        <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition">Tambah Saldo Sekarang</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: KONFIRMASI AKSI ==================== -->
+  <div id="confirmModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-extrabold">Konfirmasi</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300"></p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">Batal</button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Application Scripts (Order Matters) -->
+  <script>
+/* === js/data.js === */
+/**
+ * ============================================================
+ * data.js — Data Simulasi (Hardcode) untuk GasBayar
+ * Mencakup: 6 PLN, 4 PDAM, 4 Internet, 3 Seminar, 3 NIM SPP (6-8 cicilan),
+ * 3 Kode Tagihan SPP, Mapping Prefix 6 Provider, Paket Data, Bank VA, Gerai, FAQ
+ * ============================================================
+ */
+
+const INITIAL_BILL_DATA = {
+  // Minimal 5 nomor pelanggan PLN (tersedia 6, termasuk 1 status lunas untuk edge case)
+  pln: {
+    "512345678901": {
+      name: "Ahmad Fauzi",
+      address: "Jl. Melati Indah No. 14, Tangerang Selatan",
+      period: "Desember 2026",
+      power: "1300 VA (R1M)",
+      amount: 245000,
+      penalty: 0,
+      adminFee: 2500,
+      dueDate: "20 Desember 2026",
+      status: "unpaid"
+    },
+    "512345678902": {
+      name: "Siti Rahmawati",
+      address: "Perum Griya Asri Blok C4, Depok",
+      period: "Desember 2026",
+      power: "2200 VA (R1)",
+      amount: 482500,
+      penalty: 15000,
+      adminFee: 2500,
+      dueDate: "20 Desember 2026",
+      status: "unpaid"
+    },
+    "512345678903": {
+      name: "Hendrawan Wijaya",
+      address: "Jl. Sudirman Kav. 22, Jakarta Selatan",
+      period: "Desember 2026",
+      power: "3500 VA (R2)",
+      amount: 915000,
+      penalty: 0,
+      adminFee: 2500,
+      dueDate: "20 Desember 2026",
+      status: "unpaid"
+    },
+    "512345678904": {
+      name: "Nurul Hidayah",
+      address: "Jl. Raya Serpong Km. 7, Banten",
+      period: "Desember 2026",
+      power: "900 VA (R1)",
+      amount: 138000,
+      penalty: 5000,
+      adminFee: 2500,
+      dueDate: "20 Desember 2026",
+      status: "unpaid"
+    },
+    "512345678905": {
+      name: "Dimas Pratama",
+      address: "Komplek Bintang Residence No. 9, Bekasi",
+      period: "Desember 2026",
+      power: "2200 VA (R1)",
+      amount: 367000,
+      penalty: 0,
+      adminFee: 2500,
+      dueDate: "20 Desember 2026",
+      status: "unpaid"
+    },
+    "512345678906": {
+      name: "Rina Kartika (Contoh Lunas)",
+      address: "Jl. Kenanga No. 88, Bogor",
+      period: "Desember 2026",
+      power: "1300 VA (R1)",
+      amount: 210000,
+      penalty: 0,
+      adminFee: 2500,
+      dueDate: "20 Desember 2026",
+      status: "paid"
+    }
+  },
+
+  // Minimal 3 nomor pelanggan PDAM
+  pdam: {
+    "1002345678": {
+      name: "Bambang Sutrisno",
+      address: "PDAM Tirta Benteng — Tangerang",
+      period: "Desember 2026 (24 m³)",
+      amount: 112000,
+      penalty: 0,
+      adminFee: 2500,
+      dueDate: "25 Desember 2026",
+      status: "unpaid"
+    },
+    "1002345679": {
+      name: "Dewi Lestari",
+      address: "PDAM PAM Jaya — Jakarta Barat",
+      period: "Desember 2026 (31 m³)",
+      amount: 168500,
+      penalty: 10000,
+      adminFee: 2500,
+      dueDate: "25 Desember 2026",
+      status: "unpaid"
+    },
+    "1002345680": {
+      name: "Agus Salim",
+      address: "PDAM Tirta Pakuan — Kota Bogor",
+      period: "Desember 2026 (18 m³)",
+      amount: 89000,
+      penalty: 0,
+      adminFee: 2500,
+      dueDate: "25 Desember 2026",
+      status: "unpaid"
+    },
+    "1002345681": {
+      name: "Lina Marlina",
+      address: "PDAM Tirta Patriot — Bekasi",
+      period: "Desember 2026 (20 m³)",
+      amount: 95000,
+      penalty: 0,
+      adminFee: 2500,
+      dueDate: "25 Desember 2026",
+      status: "paid"
+    }
+  },
+
+  // Minimal 3 nomor pelanggan Internet
+  internet: {
+    "122400889901": {
+      name: "Reza Mahendra",
+      address: "IndiHome 100 Mbps + TV Interaktif",
+      period: "Desember 2026",
+      amount: 385000,
+      penalty: 0,
+      adminFee: 3000,
+      dueDate: "20 Desember 2026",
+      status: "unpaid"
+    },
+    "122400889902": {
+      name: "Putri Amelia",
+      address: "Biznet Home Internet 150 Mbps",
+      period: "Desember 2026",
+      amount: 425000,
+      penalty: 20000,
+      adminFee: 3000,
+      dueDate: "18 Desember 2026",
+      status: "unpaid"
+    },
+    "122400889903": {
+      name: "Fajar Nugroho",
+      address: "MyRepublic Jet 50 Mbps",
+      period: "Desember 2026",
+      amount: 299000,
+      penalty: 0,
+      adminFee: 3000,
+      dueDate: "22 Desember 2026",
+      status: "unpaid"
+    },
+    "122400889904": {
+      name: "Candra Kusuma",
+      address: "First Media Stream Value",
+      period: "Desember 2026",
+      amount: 340000,
+      penalty: 0,
+      adminFee: 3000,
+      dueDate: "24 Desember 2026",
+      status: "unpaid"
+    }
+  },
+
+  // Seminar / Event (Kode Alphanumeric)
+  seminar: {
+    "SEM2026WEB01": {
+      name: "Peserta: Nabila Azzahra",
+      address: "Seminar Nasional Frontend & Web Architecture 2026 (Hybrid)",
+      period: "Sabtu, 27 Desember 2026 — 09.00 WIB",
+      amount: 75000,
+      penalty: 0,
+      adminFee: 0,
+      dueDate: "26 Desember 2026",
+      status: "unpaid"
+    },
+    "CONF2026AI99": {
+      name: "Peserta: Yoga Permana",
+      address: "Indonesia AI & Cloud Developer Summit 2026",
+      period: "Minggu, 28 Desember 2026 — 08.30 WIB",
+      amount: 150000,
+      penalty: 0,
+      adminFee: 2500,
+      dueDate: "27 Desember 2026",
+      status: "unpaid"
+    },
+    "WKSPUIUX2026": {
+      name: "Peserta: Tiara Kusuma",
+      address: "Bootcamp Intensif UI/UX Design System & Figma",
+      period: "Sabtu, 10 Januari 2027 — 10.00 WIB",
+      amount: 120000,
+      penalty: 0,
+      adminFee: 0,
+      dueDate: "09 Januari 2027",
+      status: "unpaid"
+    }
+  },
+
+  // Fitur Khusus: Cicilan Biaya Kuliah / SPP (Minimal 3 NIM, 6-8 cicilan per semester)
+  sppByNim: {
+    "231011400001": {
+      studentName: "Aulia Rahma Putri",
+      faculty: "Ilmu Komputer — Teknik Informatika",
+      campus: "Universitas Nusantara Mandiri",
+      semester: "Ganjil 2026/2027",
+      installments: [
+        { id: "SPP-01-1", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-1", amount: 550000, dueDate: "10 Sep 2026", status: "paid" },
+        { id: "SPP-01-2", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-2", amount: 550000, dueDate: "10 Okt 2026", status: "paid" },
+        { id: "SPP-01-3", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-3", amount: 550000, dueDate: "10 Nov 2026", status: "unpaid" },
+        { id: "SPP-01-4", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-4", amount: 550000, dueDate: "10 Des 2026", status: "unpaid" },
+        { id: "SPP-01-5", desc: "Biaya Praktikum Laboratorium Pemrograman", amount: 250000, dueDate: "15 Des 2026", status: "unpaid" },
+        { id: "SPP-01-6", desc: "Biaya Ujian Tengah Semester (UTS)", amount: 300000, dueDate: "20 Des 2026", status: "unpaid" },
+        { id: "SPP-01-7", desc: "Biaya Ujian Akhir Semester (UAS)", amount: 300000, dueDate: "10 Jan 2027", status: "unpaid" }
+      ]
+    },
+    "231011400002": {
+      studentName: "Rizky Ramadhan",
+      faculty: "Ekonomi & Bisnis — Manajemen",
+      campus: "Universitas Nusantara Mandiri",
+      semester: "Ganjil 2026/2027",
+      installments: [
+        { id: "SPP-02-1", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-1", amount: 600000, dueDate: "10 Sep 2026", status: "paid" },
+        { id: "SPP-02-2", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-2", amount: 600000, dueDate: "10 Okt 2026", status: "unpaid" },
+        { id: "SPP-02-3", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-3", amount: 600000, dueDate: "10 Nov 2026", status: "unpaid" },
+        { id: "SPP-02-4", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-4", amount: 600000, dueDate: "10 Des 2026", status: "unpaid" },
+        { id: "SPP-02-5", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-5", amount: 600000, dueDate: "10 Jan 2027", status: "unpaid" },
+        { id: "SPP-02-6", desc: "Biaya Seminar Wajib Kewirausahaan", amount: 150000, dueDate: "25 Jan 2027", status: "unpaid" }
+      ]
+    },
+    "231011400003": {
+      studentName: "Salsabila Khairunnisa",
+      faculty: "Ilmu Komputer — Sistem Informasi",
+      campus: "Universitas Nusantara Mandiri",
+      semester: "Ganjil 2026/2027",
+      installments: [
+        { id: "SPP-03-1", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-1", amount: 500000, dueDate: "10 Sep 2026", status: "paid" },
+        { id: "SPP-03-2", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-2", amount: 500000, dueDate: "10 Okt 2026", status: "paid" },
+        { id: "SPP-03-3", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-3", amount: 500000, dueDate: "10 Nov 2026", status: "paid" },
+        { id: "SPP-03-4", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-4", amount: 500000, dueDate: "10 Des 2026", status: "unpaid" },
+        { id: "SPP-03-5", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-5", amount: 500000, dueDate: "10 Jan 2027", status: "unpaid" },
+        { id: "SPP-03-6", desc: "SPP Semester Ganjil 2026/2027 - Cicilan ke-6", amount: 500000, dueDate: "10 Feb 2027", status: "unpaid" },
+        { id: "SPP-03-7", desc: "Biaya UTS & UAS Terpadu", amount: 450000, dueDate: "20 Des 2026", status: "unpaid" },
+        { id: "SPP-03-8", desc: "Biaya Kemahasiswaan & Perpustakaan Digital", amount: 175000, dueDate: "28 Des 2026", status: "unpaid" }
+      ]
+    }
+  },
+
+  // Fitur Khusus: Input No Tagihan (Kode Tagihan Kuliah)
+  sppByCode: {
+    "986248962486438": {
+      code: "986248962486438",
+      studentName: "Aulia Rahma Putri",
+      nim: "231011400001",
+      desc: "Tagihan UTS",
+      semester: "Semester 20252",
+      amount: 350000,
+      dueDate: "22 Desember 2026",
+      status: "unpaid"
+    },
+    "986248962486439": {
+      code: "986248962486439",
+      studentName: "Rizky Ramadhan",
+      nim: "231011400002",
+      desc: "Tagihan UAS & Praktikum",
+      semester: "Semester 20252",
+      amount: 525000,
+      dueDate: "28 Desember 2026",
+      status: "unpaid"
+    },
+    "986248962486440": {
+      code: "986248962486440",
+      studentName: "Salsabila Khairunnisa",
+      nim: "231011400003",
+      desc: "Tagihan Herregistrasi Semester",
+      semester: "Semester 20252",
+      amount: 400000,
+      dueDate: "15 Desember 2026",
+      status: "paid"
+    }
+  }
+};
+
+// Mapping 6 Provider + Prefix Nomor HP Indonesia
+const PROVIDERS = [
+  {
+    id: "telkomsel",
+    name: "Telkomsel",
+    short: "TSEL",
+    color: "bg-red-600",
+    badge: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
+    prefixes: ["0811", "0812", "0813", "0821", "0822", "0823", "0851", "0852", "0853"]
+  },
+  {
+    id: "xl",
+    name: "XL Axiata",
+    short: "XL",
+    color: "bg-blue-600",
+    badge: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+    prefixes: ["0817", "0818", "0819", "0859", "0877", "0878"]
+  },
+  {
+    id: "indosat",
+    name: "Indosat Ooredoo",
+    short: "IM3",
+    color: "bg-amber-500",
+    badge: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+    prefixes: ["0814", "0815", "0816", "0855", "0856", "0857", "0858"]
+  },
+  {
+    id: "tri",
+    name: "Tri (3)",
+    short: "3",
+    color: "bg-fuchsia-600",
+    badge: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/40 dark:text-fuchsia-300",
+    prefixes: ["0895", "0896", "0897", "0898", "0899"]
+  },
+  {
+    id: "smartfren",
+    name: "Smartfren",
+    short: "SF",
+    color: "bg-rose-600",
+    badge: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
+    prefixes: ["0881", "0882", "0883", "0884", "0885", "0886", "0887", "0888", "0889"]
+  },
+  {
+    id: "axis",
+    name: "Axis",
+    short: "AXIS",
+    color: "bg-purple-600",
+    badge: "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
+    prefixes: ["0831", "0832", "0833", "0838"]
+  }
+];
+
+const PULSA_NOMINALS = [
+  { nominal: 10000, price: 11500, label: "Pulsa Rp10.000" },
+  { nominal: 25000, price: 26500, label: "Pulsa Rp25.000" },
+  { nominal: 50000, price: 51000, label: "Pulsa Rp50.000" },
+  { nominal: 100000, price: 100500, label: "Pulsa Rp100.000" },
+  { nominal: 200000, price: 199500, label: "Pulsa Rp200.000" }
+];
+
+const DATA_PACKAGES = [
+  { id: "pkt-1", name: "Combo Harian 5 GB", validity: "7 Hari • Semua Jaringan", price: 22000 },
+  { id: "pkt-2", name: "Freedom Internet 15 GB", validity: "30 Hari • Kuota Utama 24 Jam", price: 55000 },
+  { id: "pkt-3", name: "Super Kuota 35 GB", validity: "30 Hari • Bonus Streaming 5 GB", price: 89000 },
+  { id: "pkt-4", name: "Unlimited Max 70 GB", validity: "30 Hari • FUP + Telepon Sepuasnya", price: 145000 }
+];
+
+const VA_BANK_CONFIG = {
+  BCA: {
+    prefix: "80777",
+    instructions: [
+      "Buka aplikasi BCA Mobile (m-BCA) atau myBCA.",
+      "Pilih menu m-Transfer → BCA Virtual Account.",
+      "Masukkan Nomor Virtual Account di atas lalu klik Send.",
+      "Pastikan nama tagihan & nominal sesuai, lalu masukkan PIN m-BCA."
+    ]
+  },
+  BNI: {
+    prefix: "88080",
+    instructions: [
+      "Buka aplikasi BNI Mobile Banking / wondr by BNI.",
+      "Pilih menu Transfer → Virtual Account Billing.",
+      "Input Nomor Virtual Account lalu lanjutkan ke konfirmasi.",
+      "Masukkan password transaksi untuk menyelesaikan pembayaran."
+    ]
+  },
+  Mandiri: {
+    prefix: "89012",
+    instructions: [
+      "Buka aplikasi Livin' by Mandiri.",
+      "Pilih menu Bayar → Multipayment → cari 'GasBayar'.",
+      "Masukkan Nomor Virtual Account, cek nominal, lalu konfirmasi PIN."
+    ]
+  },
+  BRI: {
+    prefix: "12800",
+    instructions: [
+      "Buka aplikasi BRImo di ponsel Anda.",
+      "Pilih menu BRIVA → Tambah Transaksi Baru.",
+      "Masukkan Nomor BRIVA di atas, periksa nominal, lalu bayar dengan PIN."
+    ]
+  }
+};
+
+const TELLER_BRANCHES = [
+  { name: "Alfamart / Alfamidi (Seluruh Gerai Nasional)", address: "Tunjukkan kode pembayaran ke kasir & sebutkan 'GasBayar'." },
+  { name: "Indomaret / Ceriamart (Seluruh Gerai Nasional)", address: "Layanan pembayaran tagihan 24 jam via kasir." },
+  { name: "Kantor Layanan GasBayar — Cabang Tangerang Selatan", address: "Jl. Raya Puspiptek No. 45, Pamulang (Senin–Sabtu 08.00–17.00)." },
+  { name: "Teller Bank Mitra (BCA / BNI / Mandiri)", address: "Isi slip setoran pembayaran multipayment dengan kode di atas." }
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "Apakah transaksi di GasBayar memotong uang sungguhan?",
+    a: "Tidak. GasBayar adalah aplikasi web frontend simulasi (client-side). Semua saldo, tagihan, dan pembayaran bersifat simulasi dan disimpan di LocalStorage browser Anda."
+  },
+  {
+    q: "Bagaimana cara membayar lebih dari satu cicilan SPP sekaligus?",
+    a: "Buka menu Biaya Kuliah / SPP → tab Cek via NIM → masukkan NIM 12 digit (misal: 231011400001) → centang beberapa cicilan yang berstatus 'Belum Lunas'. Total akan terhitung otomatis dan bisa langsung dibayar sekaligus."
+  },
+  {
+    q: "Mengapa tagihan yang sudah saya bayar tidak bisa dibayar lagi?",
+    a: "Untuk mencegah pembayaran ganda (edge case), status tagihan otomatis berubah menjadi 'Lunas' dan tersimpan di LocalStorage. Anda dapat mereset data demo melalui menu Profil & Akun jika ingin mengulang simulasi."
+  },
+  {
+    q: "Bagaimana cara mencetak atau menyimpan bukti transaksi?",
+    a: "Setelah pembayaran berhasil, modal struk akan muncul dengan tombol 'Cetak Struk' (window.print) dan 'Unduh PDF' (jsPDF). Anda juga dapat membuka kembali struk kapan saja dari halaman Riwayat Transaksi."
+  }
+];
+  </script>
+  <script>
+/* === js/utils.js === */
+/**
+ * ============================================================
+ * utils.js — Helper Functions, Validator, Toast, LocalStorage & PDF
+ * ============================================================
+ */
+
+const STORAGE_KEYS = {
+  BALANCE: "gasbayar_balance_v1",
+  HISTORY: "gasbayar_history_v1",
+  BILLS: "gasbayar_bills_v1",
+  USER: "gasbayar_user_v1",
+  THEME: "gasbayar_theme_v1"
+};
+
+/** Deep clone aman untuk data JSON */
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+/** Format angka ke format Rupiah Indonesia */
+function formatRupiah(amount) {
+  const num = Number(amount) || 0;
+  return "Rp " + num.toLocaleString("id-ID");
+}
+
+/** Format timestamp ke format tanggal & jam Indonesia */
+function formatDateTime(isoString) {
+  const d = new Date(isoString);
+  return d.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  }) + " WIB";
+}
+
+/** Escape HTML agar input user aman dari XSS */
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+/** Generate ID Transaksi unik */
+function generateTxId() {
+  const now = new Date();
+  const ymd = now.toISOString().slice(2, 10).replace(/-/g, "");
+  const rand = Math.floor(100000 + Math.random() * 900000);
+  return `GB-${ymd}-${rand}`;
+}
+
+/** Generate Nomor Virtual Account sesuai bank */
+function generateVANumber(bankCode) {
+  const cfg = VA_BANK_CONFIG[bankCode] || VA_BANK_CONFIG.BCA;
+  const suffix = String(Math.floor(1000000000 + Math.random() * 9000000000));
+  return `${cfg.prefix}${suffix}`;
+}
+
+/** Generate Kode Pembayaran Teller / Kasir */
+function generateTellerCode() {
+  const p1 = Math.floor(1000 + Math.random() * 9000);
+  const p2 = Math.floor(1000 + Math.random() * 9000);
+  const p3 = Math.floor(1000 + Math.random() * 9000);
+  return `GBCS-${p1}-${p2}-${p3}`;
+}
+
+/** Validasi nomor pelanggan sesuai kategori */
+function validateBillNumber(category, value) {
+  const clean = value.trim();
+  if (!clean) return { valid: false, message: "Nomor pelanggan / referensi wajib diisi." };
+
+  if (category === "seminar") {
+    if (!/^[A-Za-z0-9-]{8,16}$/.test(clean)) {
+      return { valid: false, message: "Kode Seminar harus 8–16 karakter huruf/angka (alphanumeric)." };
+    }
+    return { valid: true };
+  }
+
+  if (!/^\d+$/.test(clean)) {
+    return { valid: false, message: "Nomor pelanggan hanya boleh berisi angka." };
+  }
+  if (clean.length < 8 || clean.length > 12) {
+    return { valid: false, message: "Nomor pelanggan harus terdiri dari 8 hingga 12 digit angka." };
+  }
+  return { valid: true };
+}
+
+/** Validasi NIM (tepat 12 digit angka) */
+function validateNIM(nim) {
+  const clean = nim.trim();
+  if (!clean) return { valid: false, message: "NIM wajib diisi." };
+  if (!/^\d{12}$/.test(clean)) {
+    return { valid: false, message: "Format NIM tidak valid. Masukkan tepat 12 digit angka." };
+  }
+  return { valid: true };
+}
+
+/** Validasi Nomor HP Indonesia (10–13 digit, mulai 08) */
+function validatePhoneNumber(phone) {
+  const clean = phone.trim();
+  if (!clean) return { valid: false, message: "Nomor HP wajib diisi." };
+  if (!/^08\d{8,11}$/.test(clean)) {
+    return { valid: false, message: "Nomor HP harus diawali '08' dan berjumlah 10–13 digit angka." };
+  }
+  return { valid: true };
+}
+
+/** Deteksi provider otomatis dari 4 digit prefix nomor HP */
+function detectProviderByPhone(phone) {
+  const clean = phone.trim();
+  if (clean.length < 4) return null;
+  const prefix = clean.slice(0, 4);
+  return PROVIDERS.find((p) => p.prefixes.includes(prefix)) || null;
+}
+
+/** Simpan & baca JSON di LocalStorage dengan aman */
+function loadStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (err) {
+    console.warn("Gagal membaca localStorage:", err);
+    return fallback;
+  }
+}
+
+function saveStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.warn("Gagal menyimpan localStorage:", err);
+  }
+}
+
+/** Toast Notification (sukses, error, info) */
+function showToast(message, type = "info") {
+  const container = document.getElementById("toastContainer");
+  if (!container) return;
+
+  const styles = {
+    success: {
+      bg: "bg-emerald-600 text-white",
+      icon: "fa-circle-check"
+    },
+    error: {
+      bg: "bg-rose-600 text-white",
+      icon: "fa-circle-exclamation"
+    },
+    info: {
+      bg: "bg-slate-900 dark:bg-brand-600 text-white",
+      icon: "fa-circle-info"
+    }
+  };
+  const cfg = styles[type] || styles.info;
+
+  const toast = document.createElement("div");
+  toast.className = `toast-item pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold ${cfg.bg}`;
+  toast.innerHTML = `
+    <i class="fa-solid ${cfg.icon} text-base shrink-0"></i>
+    <span class="flex-1 leading-snug">${escapeHtml(message)}</span>
+  `;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateX(20px)";
+    toast.style.transition = "all 220ms ease";
+    setTimeout(() => toast.remove(), 240);
+  }, 3200);
+}
+
+/** Copy teks ke clipboard */
+async function copyText(text, label = "Kode") {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(`${label} berhasil disalin: ${text}`, "success");
+  } catch {
+    showToast("Gagal menyalin otomatis, silakan salin manual.", "error");
+  }
+}
+
+/** Generate & Download Struk PDF menggunakan jsPDF */
+function downloadReceiptPDF(tx) {
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    showToast("Library jsPDF belum termuat. Cek koneksi internet Anda.", "error");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: [105, 165] });
+
+  doc.setFillColor(67, 56, 202);
+  doc.rect(0, 0, 105, 24, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.text("GasBayar", 52.5, 11, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.text("BUKTI PEMBAYARAN SIMULASI RESMI", 52.5, 17, { align: "center" });
+
+  doc.setTextColor(30, 41, 59);
+  let y = 33;
+  const line = (label, value, bold = false) => {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(label, 10, y);
+    doc.setFont("helvetica", bold ? "bold" : "normal");
+    doc.setTextColor(15, 23, 42);
+    const wrapped = doc.splitTextToSize(String(value), 50);
+    doc.text(wrapped, 95, y, { align: "right" });
+    y += Math.max(6, wrapped.length * 4.5 + 2);
+  };
+
+  line("ID Transaksi", tx.id, true);
+  line("Tanggal", formatDateTime(tx.date));
+  line("Status", "BERHASIL (LUNAS)", true);
+  line("Pembayar", tx.payerName || "Tamu Simulasi");
+
+  doc.setDrawColor(203, 213, 225);
+  doc.line(10, y, 95, y);
+  y += 6;
+
+  line("Kategori", tx.category, true);
+  line("Layanan", tx.title);
+  line("No. Tujuan / ID", tx.target);
+  if (tx.detail) line("Keterangan", tx.detail);
+  line("Metode Bayar", tx.methodLabel);
+  if (tx.paymentCode) line("Kode / No. VA", tx.paymentCode);
+
+  doc.line(10, y, 95, y);
+  y += 6;
+
+  line("Subtotal", formatRupiah(tx.subtotal));
+  line("Biaya Admin", formatRupiah(tx.adminFee || 0));
+  line("TOTAL BAYAR", formatRupiah(tx.total), true);
+
+  y += 6;
+  doc.setFont("helvetica", "italic");
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Terima kasih telah menggunakan GasBayar.", 52.5, y, { align: "center" });
+  doc.text("Simpan dokumen ini sebagai arsip simulasi transaksi.", 52.5, y + 4.5, { align: "center" });
+
+  doc.save(`Struk-${tx.id}.pdf`);
+  showToast(`Struk PDF (${tx.id}) berhasil diunduh!`, "success");
+}
+  </script>
+  <script>
+/* === js/app.js === */
+/**
+ * ============================================================
+ * app.js — Main Application State, SPA Router & Business Logic
+ * ============================================================
+ */
+
+// ==================== GLOBAL APPLICATION STATE ====================
+const appState = {
+  currentSection: "dashboard",
+  balance: loadStorage(STORAGE_KEYS.BALANCE, 5000000), // Saldo simulasi awal Rp 5.000.000
+  history: loadStorage(STORAGE_KEYS.HISTORY, []),
+  bills: loadStorage(STORAGE_KEYS.BILLS, deepClone(INITIAL_BILL_DATA)),
+  user: loadStorage(STORAGE_KEYS.USER, null),
+
+  // State halaman Tagihan Umum
+  activeBillCategory: "pln",
+  currentBillInquiry: null,
+
+  // State halaman SPP
+  sppMode: "nim",
+  activeSppNim: null,
+  selectedSppIds: [],
+
+  // State halaman Pulsa & Paket Data
+  pulsa: {
+    providerId: "telkomsel",
+    phone: "",
+    type: "pulsa", // 'pulsa' | 'data'
+    selectedItem: null // { label, price, nominal }
+  },
+
+  // State Checkout Modal
+  pendingOrder: null,
+  selectedPayMethod: null, // 'va' | 'qris' | 'teller'
+  generatedVA: "",
+  generatedTellerCode: "",
+  qrisInterval: null,
+  qrisSecondsLeft: 300,
+  lastReceiptTx: null
+};
+
+let expenseChartInstance = null;
+let confirmCallback = null;
+
+// ==================== INITIALIZATION ====================
+document.addEventListener("DOMContentLoaded", () => {
+  initTheme();
+  initNavigation();
+  initTopupModal();
+  initConfirmModal();
+  initBillSection();
+  initSppSection();
+  initPulsaSection();
+  initCheckoutModal();
+  initReceiptModal();
+  initHistorySection();
+  initProfileSection();
+  initHelpSection();
+
+  updateUserUI();
+  updateBalanceUI();
+  renderDashboard();
+  navigateTo("dashboard");
+});
+
+// ==================== THEME (DARK / LIGHT MODE) ====================
+function initTheme() {
+  const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+  const isDark = saved === "dark";
+  document.documentElement.classList.toggle("dark", isDark);
+  updateThemeIcon(isDark);
+
+  document.getElementById("themeToggleBtn").addEventListener("click", () => {
+    const nowDark = document.documentElement.classList.toggle("dark");
+    localStorage.setItem(STORAGE_KEYS.THEME, nowDark ? "dark" : "light");
+    updateThemeIcon(nowDark);
+    if (appState.currentSection === "riwayat") renderHistoryChart();
+  });
+}
+
+function updateThemeIcon(isDark) {
+  const icon = document.getElementById("themeIcon");
+  icon.className = isDark ? "fa-solid fa-sun" : "fa-solid fa-moon";
+}
+
+// ==================== SPA NAVIGATION & SIDEBAR ====================
+const SECTION_META = {
+  dashboard: { title: "Dashboard", subtitle: "Ringkasan saldo simulasi, akses cepat layanan, dan aktivitas terakhir." },
+  tagihan: { title: "Bayar Tagihan", subtitle: "Cek dan lunasi tagihan Listrik PLN, PDAM, Internet, serta Seminar/Event." },
+  spp: { title: "Biaya Kuliah / SPP", subtitle: "Cek cicilan semester dengan NIM 12 digit atau nomor kode tagihan." },
+  pulsa: { title: "Isi Pulsa & Paket Data", subtitle: "Deteksi otomatis 6 provider Indonesia dengan nominal standar & custom." },
+  riwayat: { title: "Riwayat Transaksi", subtitle: "Pantau histori pembayaran, statistik pengeluaran, dan cetak ulang struk." },
+  profil: { title: "Profil & Akun Simulasi", subtitle: "Kelola identitas pembayar pada struk dan pengaturan data demo." },
+  bantuan: { title: "Bantuan, FAQ & Data Uji", subtitle: "Panduan singkat dan daftar nomor pelanggan siap pakai untuk demo." }
+};
+
+function initNavigation() {
+  const sidebar = document.getElementById("sidebar");
+  const overlay = document.getElementById("sidebarOverlay");
+
+  const closeMobileSidebar = () => {
+    sidebar.classList.add("-translate-x-full");
+    overlay.classList.add("hidden");
+  };
+
+  document.getElementById("openSidebarBtn").addEventListener("click", () => {
+    sidebar.classList.remove("-translate-x-full");
+    overlay.classList.remove("hidden");
+  });
+  document.getElementById("closeSidebarBtn").addEventListener("click", closeMobileSidebar);
+  overlay.addEventListener("click", closeMobileSidebar);
+
+  // Nav buttons & shortcut buttons
+  document.querySelectorAll(".nav-item, .nav-shortcut").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.section;
+      if (target) {
+        navigateTo(target);
+        closeMobileSidebar();
+      }
+    });
+  });
+
+  // Quick access bill category from Dashboard
+  document.querySelectorAll("[data-quick-bill]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectBillCategory(btn.dataset.quickBill);
+      navigateTo("tagihan");
+    });
+  });
+
+  // Accessibility: Escape menutup modal aktif
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeCheckoutModal();
+      closeReceiptModal();
+      document.getElementById("topupModal").classList.add("hidden");
+      document.getElementById("topupModal").classList.remove("flex");
+      closeConfirmModal();
+    }
+  });
+}
+
+function navigateTo(sectionId) {
+  appState.currentSection = sectionId;
+
+  document.querySelectorAll(".app-section").forEach((sec) => {
+    sec.classList.toggle("hidden", sec.id !== `section-${sectionId}`);
+  });
+
+  document.querySelectorAll(".nav-item").forEach((item) => {
+    const isActive = item.dataset.section === sectionId;
+    item.classList.toggle("active", isActive);
+    item.setAttribute("aria-current", isActive ? "page" : "false");
+  });
+
+  const meta = SECTION_META[sectionId] || SECTION_META.dashboard;
+  document.getElementById("pageTitle").textContent = meta.title;
+  document.getElementById("pageSubtitle").textContent = meta.subtitle;
+
+  if (sectionId === "dashboard") renderDashboard();
+  if (sectionId === "riwayat") renderHistorySection();
+  if (sectionId === "profil") updateUserUI();
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ==================== BALANCE & TOP-UP SIMULASI ====================
+function updateBalanceUI() {
+  const formatted = formatRupiah(appState.balance);
+  document.getElementById("headerBalance").textContent = formatted;
+  document.getElementById("dashBalance").textContent = formatted;
+  const profBal = document.getElementById("profileBalanceDisplay");
+  if (profBal) profBal.textContent = formatted;
+  saveStorage(STORAGE_KEYS.BALANCE, appState.balance);
+}
+
+function initTopupModal() {
+  const modal = document.getElementById("topupModal");
+  const open = () => {
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+    document.getElementById("topupAmountInput").value = "";
+  };
+  const close = () => {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  };
+
+  document.getElementById("openTopupBtn").addEventListener("click", open);
+  document.getElementById("quickTopupBtn").addEventListener("click", open);
+  document.getElementById("btnCloseTopup").addEventListener("click", close);
+
+  document.querySelectorAll(".topup-quick-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.getElementById("topupAmountInput").value = btn.dataset.amount;
+    });
+  });
+
+  document.getElementById("topupForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = Number(document.getElementById("topupAmountInput").value);
+    if (!val || val < 10000) {
+      showToast("Minimal isi saldo simulasi adalah Rp 10.000.", "error");
+      return;
+    }
+    appState.balance += val;
+    updateBalanceUI();
+    close();
+    showToast(`Saldo simulasi bertambah ${formatRupiah(val)}!`, "success");
+  });
+}
+
+// ==================== DASHBOARD ====================
+function renderDashboard() {
+  const totalSpent = appState.history.reduce((sum, tx) => sum + tx.total, 0);
+  document.getElementById("dashTxCount").textContent = appState.history.length;
+  document.getElementById("dashTotalSpent").textContent = formatRupiah(totalSpent);
+  document.getElementById("dashActiveUser").textContent = appState.user ? appState.user.name.split(" ")[0] : "Tamu";
+
+  const recentBox = document.getElementById("dashRecentList");
+  if (appState.history.length === 0) {
+    recentBox.innerHTML = `
+      <div class="py-8 text-center text-slate-400 text-xs">
+        Belum ada transaksi tercatat. Coba bayar tagihan PLN, SPP, atau isi pulsa!
+      </div>
+    `;
+    return;
+  }
+
+  recentBox.innerHTML = appState.history.slice(0, 5).map((tx) => `
+    <div class="py-3.5 flex items-center justify-between gap-4">
+      <div class="min-w-0">
+        <p class="font-bold text-sm truncate">${escapeHtml(tx.title)}</p>
+        <p class="text-xs text-slate-500">${escapeHtml(tx.category)} • ${formatDateTime(tx.date)}</p>
+      </div>
+      <div class="text-right shrink-0">
+        <p class="font-extrabold text-sm text-slate-900 dark:text-white">${formatRupiah(tx.total)}</p>
+        <button onclick="openReceiptById('${tx.id}')" class="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline">Lihat Struk</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+// ==================== SECTION 2: BAYAR TAGIHAN UMUM ====================
+const BILL_CAT_META = {
+  pln: {
+    label: "ID Pelanggan PLN",
+    placeholder: "Masukkan 12 digit ID Pelanggan PLN",
+    hint: "Wajib 8–12 digit angka. Contoh: 512345678901",
+    displayName: "PLN"
+  },
+  pdam: {
+    label: "Nomor Pelanggan PDAM",
+    placeholder: "Masukkan 8–10 digit Nomor PDAM",
+    hint: "Wajib 8–12 digit angka. Contoh: 1002345678",
+    displayName: "PDAM"
+  },
+  internet: {
+    label: "ID Pelanggan Internet / TV Kabel",
+    placeholder: "Masukkan 10–12 digit ID Internet",
+    hint: "Wajib 8–12 digit angka. Contoh: 122400889901",
+    displayName: "Internet"
+  },
+  seminar: {
+    label: "Kode Referensi Seminar / Event",
+    placeholder: "Masukkan Kode Tiket (Alphanumeric)",
+    hint: "Boleh huruf & angka (8–16 karakter). Contoh: SEM2026WEB01",
+    displayName: "Seminar"
+  }
+};
+
+function initBillSection() {
+  document.querySelectorAll(".bill-cat-btn").forEach((btn) => {
+    btn.addEventListener("click", () => selectBillCategory(btn.dataset.category));
+  });
+
+  const input = document.getElementById("billCustomerInput");
+  const errorEl = document.getElementById("billErrorMsg");
+
+  // Real-time validation
+  input.addEventListener("input", () => {
+    const res = validateBillNumber(appState.activeBillCategory, input.value);
+    if (!input.value.trim()) {
+      errorEl.classList.add("hidden");
+      return;
+    }
+    if (!res.valid) {
+      errorEl.textContent = res.message;
+      errorEl.classList.remove("hidden");
+    } else {
+      errorEl.classList.add("hidden");
+    }
+  });
+
+  document.getElementById("billForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleBillInquiry();
+  });
+
+  selectBillCategory("pln");
+}
+
+function selectBillCategory(category) {
+  appState.activeBillCategory = category;
+  appState.currentBillInquiry = null;
+
+  document.querySelectorAll(".bill-cat-btn").forEach((btn) => {
+    const active = btn.dataset.category === category;
+    btn.classList.toggle("border-brand-500", active);
+    btn.classList.toggle("bg-brand-50/70", active);
+    btn.classList.toggle("dark:bg-brand-900/20", active);
+    btn.classList.toggle("border-slate-200", !active);
+    btn.classList.toggle("dark:border-slate-800", !active);
+    btn.classList.toggle("bg-white", !active);
+    btn.classList.toggle("dark:bg-slate-900", !active);
+  });
+
+  const meta = BILL_CAT_META[category];
+  document.getElementById("billCustomerLabel").textContent = meta.label;
+  const input = document.getElementById("billCustomerInput");
+  input.value = "";
+  input.placeholder = meta.placeholder;
+  document.getElementById("billInputHint").textContent = meta.hint;
+  document.getElementById("billErrorMsg").classList.add("hidden");
+
+  // Render quick dummy chips
+  const chipsContainer = document.getElementById("billDummyChips");
+  const keys = Object.keys(appState.bills[category]);
+  chipsContainer.innerHTML = keys.map((key) => {
+    const item = appState.bills[category][key];
+    const isPaid = item.status === "paid";
+    return `
+      <button type="button" data-fill-bill="${key}" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition ${
+        isPaid
+          ? "bg-emerald-50 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
+          : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-brand-500"
+      }">
+        ${key}${isPaid ? " ✓" : ""}
+      </button>
+    `;
+  }).join("");
+
+  chipsContainer.querySelectorAll("[data-fill-bill]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      input.value = chip.dataset.fillBill;
+      document.getElementById("billErrorMsg").classList.add("hidden");
+    });
+  });
+
+  // Reset result panel
+  document.getElementById("billResultCard").innerHTML = `
+    <i class="fa-solid fa-receipt text-4xl mb-3 opacity-50"></i>
+    <p class="font-semibold text-sm text-slate-600 dark:text-slate-300">Rincian tagihan ${meta.displayName} akan muncul di sini</p>
+    <p class="text-xs mt-1">Masukkan nomor pelanggan lalu klik <strong>Cek Tagihan</strong>.</p>
+  `;
+  document.getElementById("billResultCard").className = "bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-slate-400";
+}
+
+function handleBillInquiry() {
+  const cat = appState.activeBillCategory;
+  const rawVal = document.getElementById("billCustomerInput").value.trim().toUpperCase();
+  const errorEl = document.getElementById("billErrorMsg");
+
+  const validation = validateBillNumber(cat, rawVal);
+  if (!validation.valid) {
+    errorEl.textContent = validation.message;
+    errorEl.classList.remove("hidden");
+    showToast(validation.message, "error");
+    return;
+  }
+  errorEl.classList.add("hidden");
+
+  const loadingEl = document.getElementById("billLoading");
+  const resultEl = document.getElementById("billResultCard");
+  loadingEl.classList.remove("hidden");
+  resultEl.classList.add("hidden");
+
+  // Simulasi latency API (850ms)
+  setTimeout(() => {
+    loadingEl.classList.add("hidden");
+    resultEl.classList.remove("hidden");
+
+    const record = appState.bills[cat][rawVal];
+    if (!record) {
+      resultEl.className = "bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-800 p-8 text-center";
+      resultEl.innerHTML = `
+        <div class="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-600 flex items-center justify-center text-xl mx-auto mb-3">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h4 class="font-bold text-base">Data Pelanggan Tidak Ditemukan</h4>
+        <p class="text-xs text-slate-500 mt-1">Nomor <strong>${escapeHtml(rawVal)}</strong> tidak terdaftar pada sistem simulasi ${BILL_CAT_META[cat].displayName}. Silakan gunakan nomor uji cepat di sebelah kiri.</p>
+      `;
+      showToast("Nomor pelanggan tidak ditemukan.", "error");
+      return;
+    }
+
+    const total = record.amount + (record.penalty || 0) + (record.adminFee || 0);
+    const isPaid = record.status === "paid";
+
+    resultEl.className = "bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-left shadow-sm space-y-5 fade-in";
+    resultEl.innerHTML = `
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Tagihan ${BILL_CAT_META[cat].displayName}</span>
+          <h3 class="text-lg font-extrabold mt-0.5">${escapeHtml(record.name)}</h3>
+          <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(record.address)}</p>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
+          isPaid
+            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+            : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+        }">${isPaid ? "SUDAH LUNAS" : "BELUM LUNAS"}</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+          <p class="text-[11px] text-slate-400">No. Pelanggan / Referensi</p>
+          <p class="font-mono font-bold mt-0.5">${escapeHtml(rawVal)}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+          <p class="text-[11px] text-slate-400">Periode / Jadwal</p>
+          <p class="font-bold mt-0.5">${escapeHtml(record.period)}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+          <p class="text-[11px] text-slate-400">Jatuh Tempo</p>
+          <p class="font-bold mt-0.5">${escapeHtml(record.dueDate)}</p>
+        </div>
+        ${record.power ? `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+          <p class="text-[11px] text-slate-400">Tarif / Daya</p>
+          <p class="font-bold mt-0.5">${escapeHtml(record.power)}</p>
+        </div>` : `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+          <p class="text-[11px] text-slate-400">Status</p>
+          <p class="font-bold mt-0.5">${isPaid ? "Terbayar" : "Menunggu Pembayaran"}</p>
+        </div>`}
+      </div>
+
+      <div class="space-y-2 text-sm pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div class="flex justify-between"><span class="text-slate-500">Tagihan Pokok</span><span class="font-semibold">${formatRupiah(record.amount)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Denda Keterlambatan</span><span class="font-semibold ${record.penalty > 0 ? "text-rose-600" : ""}">${formatRupiah(record.penalty || 0)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Biaya Admin</span><span class="font-semibold">${formatRupiah(record.adminFee || 0)}</span></div>
+        <div class="flex justify-between text-base pt-2 border-t border-dashed border-slate-200 dark:border-slate-700">
+          <span class="font-bold">Total Harus Dibayar</span>
+          <span class="font-extrabold text-brand-600 dark:text-brand-400">${formatRupiah(total)}</span>
+        </div>
+      </div>
+
+      ${isPaid ? `
+        <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
+          <i class="fa-solid fa-circle-check text-base"></i> Tagihan ini sudah berstatus LUNAS dan tidak dapat dibayar ulang.
+        </div>
+      ` : `
+        <button id="btnPayGeneralBill" type="button" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-600/20 transition">
+          Pilih Metode & Bayar Sekarang (${formatRupiah(total)})
+        </button>
+      `}
+    `;
+
+    if (!isPaid) {
+      document.getElementById("btnPayGeneralBill").addEventListener("click", () => {
+        openCheckoutModal({
+          type: "general_bill",
+          billCat: cat,
+          billKey: rawVal,
+          category: BILL_CAT_META[cat].displayName,
+          title: `Tagihan ${BILL_CAT_META[cat].displayName} — ${record.name}`,
+          target: rawVal,
+          detail: `${record.period} • ${record.address}`,
+          subtotal: record.amount + (record.penalty || 0),
+          adminFee: record.adminFee || 0,
+          total
+        });
+      });
+    }
+  }, 850);
+}
+
+// ==================== SECTION 3: BIAYA KULIAH / SPP ====================
+function initSppSection() {
+  // Tab switcher: NIM vs Kode Tagihan
+  document.querySelectorAll(".spp-mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchSppMode(btn.dataset.mode));
+  });
+
+  // Render dummy NIM chips
+  const nimChips = document.getElementById("sppNimDummyChips");
+  nimChips.innerHTML = Object.keys(appState.bills.sppByNim).map((nim) => `
+    <button type="button" data-fill-nim="${nim}" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 dark:hover:bg-brand-900/40 transition">${nim}</button>
+  `).join("");
+  nimChips.querySelectorAll("[data-fill-nim]").forEach((c) => {
+    c.addEventListener("click", () => {
+      document.getElementById("sppNimInput").value = c.dataset.fillNim;
+      document.getElementById("sppNimError").classList.add("hidden");
+    });
+  });
+
+  // Render dummy Kode Tagihan chips
+  const kodeChips = document.getElementById("sppKodeDummyChips");
+  kodeChips.innerHTML = Object.keys(appState.bills.sppByCode).map((code) => `
+    <button type="button" data-fill-kode="${code}" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 dark:hover:bg-brand-900/40 transition">${code}</button>
+  `).join("");
+  kodeChips.querySelectorAll("[data-fill-kode]").forEach((c) => {
+    c.addEventListener("click", () => {
+      document.getElementById("sppKodeInput").value = c.dataset.fillKode;
+      document.getElementById("sppKodeError").classList.add("hidden");
+    });
+  });
+
+  // Form NIM submit
+  document.getElementById("sppNimForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleSppNimLookup();
+  });
+
+  // Form Kode Tagihan submit
+  document.getElementById("sppKodeForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleSppKodeLookup();
+  });
+
+  switchSppMode("nim");
+}
+
+function switchSppMode(mode) {
+  appState.sppMode = mode;
+  document.querySelectorAll(".spp-mode-btn").forEach((btn) => {
+    const active = btn.dataset.mode === mode;
+    btn.classList.toggle("bg-brand-600", active);
+    btn.classList.toggle("text-white", active);
+    btn.classList.toggle("text-slate-600", !active);
+    btn.classList.toggle("dark:text-slate-300", !active);
+  });
+  document.getElementById("sppNimPanel").classList.toggle("hidden", mode !== "nim");
+  document.getElementById("sppKodePanel").classList.toggle("hidden", mode !== "kode");
+}
+
+function handleSppNimLookup() {
+  const nim = document.getElementById("sppNimInput").value.trim();
+  const errorEl = document.getElementById("sppNimError");
+  const check = validateNIM(nim);
+
+  if (!check.valid) {
+    errorEl.textContent = check.message;
+    errorEl.classList.remove("hidden");
+    showToast(check.message, "error");
+    return;
+  }
+  errorEl.classList.add("hidden");
+
+  const loading = document.getElementById("sppNimLoading");
+  const result = document.getElementById("sppNimResult");
+  loading.classList.remove("hidden");
+  result.innerHTML = "";
+
+  setTimeout(() => {
+    loading.classList.add("hidden");
+    const student = appState.bills.sppByNim[nim];
+    if (!student) {
+      result.innerHTML = `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-800 p-8 text-center">
+          <i class="fa-solid fa-user-xmark text-3xl text-rose-500 mb-2"></i>
+          <h4 class="font-bold">NIM Tidak Terdaftar</h4>
+          <p class="text-xs text-slate-500 mt-1">NIM <strong>${escapeHtml(nim)}</strong> tidak ditemukan dalam data mahasiswa simulasi. Coba salah satu NIM Demo di atas.</p>
+        </div>
+      `;
+      showToast("NIM tidak terdaftar di sistem akademik.", "error");
+      return;
+    }
+
+    appState.activeSppNim = nim;
+    appState.selectedSppIds = [];
+    renderSppInstallmentTable(nim);
+  }, 900);
+}
+
+function renderSppInstallmentTable(nim) {
+  const student = appState.bills.sppByNim[nim];
+  const container = document.getElementById("sppNimResult");
+  if (!student) return;
+
+  const unpaidItems = student.installments.filter((i) => i.status === "unpaid");
+  const paidCount = student.installments.length - unpaidItems.length;
+
+  container.innerHTML = `
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden fade-in">
+      <!-- Student Info Banner -->
+      <div class="p-6 bg-gradient-to-r from-brand-50 to-cyan-50 dark:from-brand-900/30 dark:to-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">${escapeHtml(student.campus)}</span>
+          <h3 class="text-xl font-extrabold mt-0.5">${escapeHtml(student.studentName)} <span class="text-sm font-mono font-semibold text-slate-500">(${nim})</span></h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">${escapeHtml(student.faculty)} • ${escapeHtml(student.semester)}</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            <span class="text-slate-400">Progress:</span> <strong class="text-emerald-600">${paidCount}/${student.installments.length} Lunas</strong>
+          </div>
+          ${unpaidItems.length > 0 ? `
+            <button id="btnSelectAllSpp" type="button" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold transition">
+              Pilih Semua Belum Lunas
+            </button>
+          ` : ""}
+        </div>
+      </div>
+
+      <!-- Installments Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500">
+            <tr>
+              <th class="px-5 py-3.5 w-12 text-center">Pilih</th>
+              <th class="px-5 py-3.5 w-12">No</th>
+              <th class="px-5 py-3.5">Deskripsi Tagihan</th>
+              <th class="px-5 py-3.5">Jatuh Tempo</th>
+              <th class="px-5 py-3.5 text-right">Jumlah</th>
+              <th class="px-5 py-3.5 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            ${student.installments.map((item, idx) => {
+              const isPaid = item.status === "paid";
+              const checked = appState.selectedSppIds.includes(item.id);
+              return `
+                <tr class="${isPaid ? "opacity-65 bg-slate-50/40 dark:bg-slate-900" : "hover:bg-brand-50/40 dark:hover:bg-slate-800/50"} transition">
+                  <td class="px-5 py-3.5 text-center">
+                    <input type="checkbox" data-spp-id="${item.id}" ${isPaid ? "disabled" : ""} ${checked ? "checked" : ""} class="spp-checkbox w-4 h-4 accent-brand-600 cursor-pointer disabled:cursor-not-allowed" />
+                  </td>
+                  <td class="px-5 py-3.5 font-mono text-xs text-slate-500">${idx + 1}</td>
+                  <td class="px-5 py-3.5 font-semibold">${escapeHtml(item.desc)}</td>
+                  <td class="px-5 py-3.5 text-xs text-slate-500">${escapeHtml(item.dueDate)}</td>
+                  <td class="px-5 py-3.5 text-right font-bold">${formatRupiah(item.amount)}</td>
+                  <td class="px-5 py-3.5 text-center">
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                      isPaid
+                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                        : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                    }">${isPaid ? "Lunas" : "Belum Lunas"}</span>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Sticky Checkout Footer for SPP -->
+      <div class="p-5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div>
+          <p class="text-xs text-slate-500"><span id="sppSelectedCount">0</span> cicilan dipilih • Bebas Biaya Admin</p>
+          <p id="sppSelectedTotal" class="text-2xl font-extrabold text-brand-600 dark:text-brand-400">Rp 0</p>
+        </div>
+        <button id="btnPaySelectedSpp" type="button" ${unpaidItems.length === 0 ? "disabled" : ""} class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-brand-600 disabled:bg-slate-300 dark:disabled:bg-slate-700 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-600/20 transition">
+          ${unpaidItems.length === 0 ? "Semua Tagihan Sudah Lunas ✓" : "Bayar Cicilan Terpilih"}
+        </button>
+      </div>
+    </div>
+  `;
+
+  const syncSelectionSummary = () => {
+    const selected = student.installments.filter((i) => appState.selectedSppIds.includes(i.id));
+    const total = selected.reduce((sum, i) => sum + i.amount, 0);
+    document.getElementById("sppSelectedCount").textContent = selected.length;
+    document.getElementById("sppSelectedTotal").textContent = formatRupiah(total);
+  };
+
+  container.querySelectorAll(".spp-checkbox").forEach((cb) => {
+    cb.addEventListener("change", () => {
+      const id = cb.dataset.sppId;
+      if (cb.checked) {
+        if (!appState.selectedSppIds.includes(id)) appState.selectedSppIds.push(id);
+      } else {
+        appState.selectedSppIds = appState.selectedSppIds.filter((x) => x !== id);
+      }
+      syncSelectionSummary();
+    });
+  });
+
+  const btnSelectAll = document.getElementById("btnSelectAllSpp");
+  if (btnSelectAll) {
+    btnSelectAll.addEventListener("click", () => {
+      const allSelected = appState.selectedSppIds.length === unpaidItems.length;
+      appState.selectedSppIds = allSelected ? [] : unpaidItems.map((i) => i.id);
+      container.querySelectorAll(".spp-checkbox:not(:disabled)").forEach((cb) => {
+        cb.checked = !allSelected;
+      });
+      btnSelectAll.textContent = allSelected ? "Pilih Semua Belum Lunas" : "Batalkan Pilihan";
+      syncSelectionSummary();
+    });
+  }
+
+  document.getElementById("btnPaySelectedSpp").addEventListener("click", () => {
+    if (appState.selectedSppIds.length === 0) {
+      showToast("Centang minimal 1 cicilan yang belum lunas terlebih dahulu.", "error");
+      return;
+    }
+    const items = student.installments.filter((i) => appState.selectedSppIds.includes(i.id));
+    const total = items.reduce((sum, i) => sum + i.amount, 0);
+    openCheckoutModal({
+      type: "spp_nim",
+      nim,
+      installmentIds: [...appState.selectedSppIds],
+      category: "SPP",
+      title: `SPP Kuliah (${items.length} Cicilan) — ${student.studentName}`,
+      target: `NIM ${nim}`,
+      detail: items.map((i) => i.desc).join("; "),
+      subtotal: total,
+      adminFee: 0,
+      total
+    });
+  });
+
+  syncSelectionSummary();
+}
+
+function handleSppKodeLookup() {
+  const code = document.getElementById("sppKodeInput").value.trim();
+  const errorEl = document.getElementById("sppKodeError");
+  if (!/^\d{10,18}$/.test(code)) {
+    errorEl.textContent = "Kode tagihan harus berupa 10–18 digit angka (contoh: 986248962486438).";
+    errorEl.classList.remove("hidden");
+    return;
+  }
+  errorEl.classList.add("hidden");
+
+  const loading = document.getElementById("sppKodeLoading");
+  const result = document.getElementById("sppKodeResult");
+  loading.classList.remove("hidden");
+  result.innerHTML = "";
+
+  setTimeout(() => {
+    loading.classList.add("hidden");
+    const rec = appState.bills.sppByCode[code];
+    if (!rec) {
+      result.innerHTML = `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-800 p-8 text-center">
+          <i class="fa-solid fa-circle-xmark text-3xl text-rose-500 mb-2"></i>
+          <h4 class="font-bold">Kode Tagihan Tidak Ditemukan</h4>
+          <p class="text-xs text-slate-500 mt-1">Kode <strong>${escapeHtml(code)}</strong> tidak tersedia. Coba gunakan <strong>986248962486438</strong>.</p>
+        </div>
+      `;
+      showToast("Kode tagihan tidak ditemukan.", "error");
+      return;
+    }
+
+    const isPaid = rec.status === "paid";
+    result.innerHTML = `
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 fade-in">
+        <div class="p-4 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs sm:text-sm flex flex-wrap items-center gap-2">
+          <span class="text-cyan-400 font-bold">${rec.code}</span>
+          <span class="text-slate-500">|</span>
+          <span>${escapeHtml(rec.desc)}</span>
+          <span class="text-slate-500">|</span>
+          <span>${escapeHtml(rec.semester)}</span>
+          <span class="text-slate-500">|</span>
+          <span class="font-bold ${isPaid ? "text-emerald-400" : "text-amber-400"}">${isPaid ? "Lunas" : "Belum Lunas"}</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+            <p class="text-[11px] text-slate-400">Nama Mahasiswa</p>
+            <p class="font-bold mt-0.5">${escapeHtml(rec.studentName)}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+            <p class="text-[11px] text-slate-400">NIM / Jatuh Tempo</p>
+            <p class="font-bold mt-0.5">${rec.nim} • ${rec.dueDate}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+            <p class="text-[11px] text-slate-400">Nominal Tagihan</p>
+            <p class="text-lg font-extrabold text-brand-600 dark:text-brand-400 mt-0.5">${formatRupiah(rec.amount)}</p>
+          </div>
+        </div>
+
+        ${isPaid ? `
+          <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+            <i class="fa-solid fa-circle-check mr-1.5"></i> Tagihan dengan kode ini sudah LUNAS.
+          </div>
+        ` : `
+          <button id="btnPaySppCode" type="button" class="px-7 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition">
+            Bayar Tagihan Ini (${formatRupiah(rec.amount)})
+          </button>
+        `}
+      </div>
+    `;
+
+    if (!isPaid) {
+      document.getElementById("btnPaySppCode").addEventListener("click", () => {
+        openCheckoutModal({
+          type: "spp_code",
+          sppCode: rec.code,
+          category: "SPP",
+          title: `${rec.desc} (${rec.semester}) — ${rec.studentName}`,
+          target: `Kode ${rec.code}`,
+          detail: `NIM ${rec.nim} • ${rec.desc} ${rec.semester}`,
+          subtotal: rec.amount,
+          adminFee: 0,
+          total: rec.amount
+        });
+      });
+    }
+  }, 850);
+}
+
+// ==================== SECTION 4: PULSA & PAKET DATA ====================
+function initPulsaSection() {
+  renderProviderGrid();
+  renderPulsaProducts();
+
+  const phoneInput = document.getElementById("pulsaPhoneInput");
+  const phoneErr = document.getElementById("pulsaPhoneError");
+  const badge = document.getElementById("detectedProviderBadge");
+
+  phoneInput.addEventListener("input", () => {
+    const clean = phoneInput.value.replace(/\D/g, "");
+    phoneInput.value = clean;
+    appState.pulsa.phone = clean;
+
+    const detected = detectProviderByPhone(clean);
+    if (detected) {
+      appState.pulsa.providerId = detected.id;
+      renderProviderGrid();
+      badge.textContent = `Terdeteksi: ${detected.name}`;
+      badge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${detected.badge}`;
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+
+    if (clean.length > 0) {
+      const check = validatePhoneNumber(clean);
+      if (!check.valid) {
+        phoneErr.textContent = check.message;
+        phoneErr.classList.remove("hidden");
+      } else if (!detected) {
+        phoneErr.textContent = "Prefix nomor HP tidak dikenali oleh 6 provider utama.";
+        phoneErr.classList.remove("hidden");
+      } else {
+        phoneErr.classList.add("hidden");
+      }
+    } else {
+      phoneErr.classList.add("hidden");
+    }
+
+    updatePulsaPreview();
+  });
+
+  // Switch Pulsa vs Paket Data
+  document.querySelectorAll(".pulsa-type-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      appState.pulsa.type = btn.dataset.type;
+      appState.pulsa.selectedItem = null;
+      syncPulsaTabs();
+      renderPulsaProducts();
+      updatePulsaPreview();
+    });
+  });
+
+  // Custom nominal pulsa
+  document.getElementById("btnApplyCustomPulsa").addEventListener("click", () => {
+    const val = Number(document.getElementById("pulsaCustomInput").value);
+    if (!val || val < 5000 || val > 1000000 || val % 1000 !== 0) {
+      showToast("Nominal custom harus antara Rp5.000 – Rp1.000.000 (kelipatan Rp1.000).", "error");
+      return;
+    }
+    appState.pulsa.selectedItem = {
+      id: `custom-${val}`,
+      label: `Pulsa Custom ${formatRupiah(val)}`,
+      nominal: val,
+      price: val + 1500
+    };
+    renderPulsaProducts();
+    updatePulsaPreview();
+    showToast(`Nominal custom ${formatRupiah(val)} diterapkan.`, "info");
+  });
+
+  document.getElementById("btnProceedPulsa").addEventListener("click", () => {
+    const check = validatePhoneNumber(appState.pulsa.phone);
+    if (!check.valid) {
+      showToast(check.message, "error");
+      return;
+    }
+    const detected = detectProviderByPhone(appState.pulsa.phone);
+    if (!detected) {
+      showToast("Prefix nomor HP tidak sesuai dengan provider yang didukung.", "error");
+      return;
+    }
+    if (!appState.pulsa.selectedItem) {
+      showToast("Pilih nominal pulsa atau paket data terlebih dahulu.", "error");
+      return;
+    }
+
+    const item = appState.pulsa.selectedItem;
+    openCheckoutModal({
+      type: "pulsa",
+      category: "Pulsa & Data",
+      title: `${item.label} (${detected.name})`,
+      target: appState.pulsa.phone,
+      detail: `Provider ${detected.name} • Nomor ${appState.pulsa.phone}`,
+      subtotal: item.price,
+      adminFee: 0,
+      total: item.price
+    });
+  });
+
+  syncPulsaTabs();
+}
+
+function syncPulsaTabs() {
+  document.querySelectorAll(".pulsa-type-btn").forEach((btn) => {
+    const active = btn.dataset.type === appState.pulsa.type;
+    btn.classList.toggle("bg-brand-600", active);
+    btn.classList.toggle("text-white", active);
+    btn.classList.toggle("bg-slate-100", !active);
+    btn.classList.toggle("dark:bg-slate-800", !active);
+  });
+  document.getElementById("pulsaNominalPanel").classList.toggle("hidden", appState.pulsa.type !== "pulsa");
+  document.getElementById("pulsaDataPanel").classList.toggle("hidden", appState.pulsa.type !== "data");
+}
+
+function renderProviderGrid() {
+  const grid = document.getElementById("providerGrid");
+  grid.innerHTML = PROVIDERS.map((p) => {
+    const selected = appState.pulsa.providerId === p.id;
+    return `
+      <button type="button" data-provider="${p.id}" class="p-3 rounded-2xl border-2 text-center transition ${
+        selected
+          ? "border-brand-500 bg-brand-50/70 dark:bg-brand-900/30 shadow-sm"
+          : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
+      }">
+        <div class="w-10 h-10 rounded-xl ${p.color} text-white font-extrabold text-xs flex items-center justify-center mx-auto mb-2">${p.short}</div>
+        <p class="text-xs font-bold truncate">${p.name}</p>
+      </button>
+    `;
+  }).join("");
+
+  grid.querySelectorAll("[data-provider]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      appState.pulsa.providerId = btn.dataset.provider;
+      renderProviderGrid();
+      updatePulsaPreview();
+    });
+  });
+}
+
+function renderPulsaProducts() {
+  const nomGrid = document.getElementById("pulsaNominalGrid");
+  nomGrid.innerHTML = PULSA_NOMINALS.map((item) => {
+    const isSel = appState.pulsa.selectedItem && appState.pulsa.selectedItem.nominal === item.nominal;
+    return `
+      <button type="button" data-nom="${item.nominal}" class="p-4 rounded-2xl border-2 text-left transition ${
+        isSel
+          ? "border-brand-500 bg-brand-50/70 dark:bg-brand-900/30"
+          : "border-slate-200 dark:border-slate-700 hover:border-brand-300"
+      }">
+        <p class="font-extrabold text-base">${formatRupiah(item.nominal)}</p>
+        <p class="text-xs text-slate-500 mt-1">Harga: <strong class="text-brand-600 dark:text-brand-400">${formatRupiah(item.price)}</strong></p>
+      </button>
+    `;
+  }).join("");
+
+  nomGrid.querySelectorAll("[data-nom]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const found = PULSA_NOMINALS.find((x) => x.nominal === Number(btn.dataset.nom));
+      appState.pulsa.selectedItem = { ...found };
+      document.getElementById("pulsaCustomInput").value = "";
+      renderPulsaProducts();
+      updatePulsaPreview();
+    });
+  });
+
+  const dataGrid = document.getElementById("pulsaDataGrid");
+  dataGrid.innerHTML = DATA_PACKAGES.map((pkg) => {
+    const isSel = appState.pulsa.selectedItem && appState.pulsa.selectedItem.id === pkg.id;
+    return `
+      <button type="button" data-pkg="${pkg.id}" class="p-4 rounded-2xl border-2 text-left transition ${
+        isSel
+          ? "border-brand-500 bg-brand-50/70 dark:bg-brand-900/30"
+          : "border-slate-200 dark:border-slate-700 hover:border-brand-300"
+      }">
+        <p class="font-bold text-sm">${pkg.name}</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">${pkg.validity}</p>
+        <p class="text-sm font-extrabold text-brand-600 dark:text-brand-400 mt-2">${formatRupiah(pkg.price)}</p>
+      </button>
+    `;
+  }).join("");
+
+  dataGrid.querySelectorAll("[data-pkg]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const found = DATA_PACKAGES.find((x) => x.id === btn.dataset.pkg);
+      appState.pulsa.selectedItem = { id: found.id, label: found.name, price: found.price };
+      renderPulsaProducts();
+      updatePulsaPreview();
+    });
+  });
+}
+
+function updatePulsaPreview() {
+  const box = document.getElementById("pulsaPreviewContent");
+  const btn = document.getElementById("btnProceedPulsa");
+  const phone = appState.pulsa.phone;
+  const provider = PROVIDERS.find((p) => p.id === appState.pulsa.providerId);
+  const item = appState.pulsa.selectedItem;
+  const phoneCheck = validatePhoneNumber(phone);
+  const detected = detectProviderByPhone(phone);
+
+  if (!phone && !item) {
+    box.innerHTML = `<p class="text-slate-400 text-xs text-center py-4">Lengkapi nomor HP dan pilih nominal/paket untuk melihat ringkasan.</p>`;
+    btn.disabled = true;
+    return;
+  }
+
+  box.innerHTML = `
+    <div class="flex justify-between"><span class="text-slate-500">Nomor Tujuan</span><span class="font-mono font-bold">${phone || "-"}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Provider</span><span class="font-bold">${provider ? provider.name : "-"}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Produk</span><span class="font-bold text-right">${item ? item.label : "-"}</span></div>
+    <div class="flex justify-between pt-3 border-t border-dashed border-slate-200 dark:border-slate-700 text-base">
+      <span class="font-bold">Total Bayar</span>
+      <span class="font-extrabold text-brand-600 dark:text-brand-400">${item ? formatRupiah(item.price) : "Rp 0"}</span>
+    </div>
+  `;
+
+  btn.disabled = !(phoneCheck.valid && detected && item);
+}
+
+// ==================== CHECKOUT MODAL (VA, QRIS 5-MIN, TELLER) ====================
+function initCheckoutModal() {
+  document.getElementById("btnCancelCheckout").addEventListener("click", closeCheckoutModal);
+
+  // Pilih salah satu dari 3 metode pembayaran
+  document.querySelectorAll(".pay-method-card").forEach((card) => {
+    card.addEventListener("click", () => selectPaymentMethod(card.dataset.method));
+  });
+
+  // Ganti bank VA -> regenerate nomor VA & instruksi
+  document.getElementById("vaBankSelect").addEventListener("change", (e) => {
+    renderVADetails(e.target.value);
+  });
+
+  document.getElementById("btnCopyVA").addEventListener("click", () => {
+    copyText(appState.generatedVA, "Nomor VA");
+  });
+
+  document.getElementById("btnCopyTeller").addEventListener("click", () => {
+    copyText(appState.generatedTellerCode, "Kode Pembayaran");
+  });
+
+  document.getElementById("btnRegenQR").addEventListener("click", () => {
+    renderQRISDetails();
+  });
+
+  document.getElementById("useBalanceToggle").addEventListener("change", updateCheckoutBalanceStatus);
+
+  // Klik "Bayar Sekarang"
+  document.getElementById("btnConfirmPay").addEventListener("click", processPayment);
+}
+
+function openCheckoutModal(order) {
+  appState.pendingOrder = order;
+  appState.selectedPayMethod = null;
+  stopQrisTimer();
+
+  document.getElementById("checkoutSummaryBox").innerHTML = `
+    <div class="flex justify-between"><span class="text-slate-500">Layanan</span><span class="font-bold text-right">${escapeHtml(order.title)}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Tujuan / ID</span><span class="font-mono font-bold">${escapeHtml(order.target)}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Subtotal</span><span class="font-semibold">${formatRupiah(order.subtotal)}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Biaya Admin</span><span class="font-semibold">${formatRupiah(order.adminFee)}</span></div>
+  `;
+  document.getElementById("checkoutTotalDisplay").textContent = formatRupiah(order.total);
+
+  // Reset payment cards & panels
+  document.querySelectorAll(".pay-method-card").forEach((c) => c.classList.remove("selected"));
+  document.getElementById("payDetailVA").classList.add("hidden");
+  document.getElementById("payDetailQRIS").classList.add("hidden");
+  document.getElementById("payDetailTeller").classList.add("hidden");
+  document.getElementById("payMethodError").classList.add("hidden");
+  document.getElementById("checkoutProcessing").classList.add("hidden");
+  document.getElementById("btnConfirmPay").disabled = false;
+
+  document.getElementById("useBalanceToggle").checked = true;
+  updateCheckoutBalanceStatus();
+
+  const modal = document.getElementById("checkoutModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeCheckoutModal() {
+  stopQrisTimer();
+  const modal = document.getElementById("checkoutModal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+function updateCheckoutBalanceStatus() {
+  if (!appState.pendingOrder) return;
+  const useBalance = document.getElementById("useBalanceToggle").checked;
+  const enough = appState.balance >= appState.pendingOrder.total;
+  document.getElementById("checkoutBalanceInfo").textContent = `Saldo tersedia: ${formatRupiah(appState.balance)}`;
+  document.getElementById("checkoutBalanceWarning").classList.toggle("hidden", !(useBalance && !enough));
+}
+
+function selectPaymentMethod(method) {
+  appState.selectedPayMethod = method;
+  document.getElementById("payMethodError").classList.add("hidden");
+
+  document.querySelectorAll(".pay-method-card").forEach((c) => {
+    c.classList.toggle("selected", c.dataset.method === method);
+  });
+
+  document.getElementById("payDetailVA").classList.toggle("hidden", method !== "va");
+  document.getElementById("payDetailQRIS").classList.toggle("hidden", method !== "qris");
+  document.getElementById("payDetailTeller").classList.toggle("hidden", method !== "teller");
+
+  stopQrisTimer();
+  if (method === "va") {
+    renderVADetails(document.getElementById("vaBankSelect").value);
+  } else if (method === "qris") {
+    renderQRISDetails();
+  } else if (method === "teller") {
+    renderTellerDetails();
+  }
+}
+
+function renderVADetails(bankCode) {
+  appState.generatedVA = generateVANumber(bankCode);
+  document.getElementById("vaNumberDisplay").textContent = appState.generatedVA;
+  const cfg = VA_BANK_CONFIG[bankCode] || VA_BANK_CONFIG.BCA;
+  document.getElementById("vaInstructionsList").innerHTML = cfg.instructions.map((s) => `<li>${s}</li>`).join("");
+}
+
+function renderQRISDetails() {
+  stopQrisTimer();
+  appState.qrisSecondsLeft = 300; // 5 menit
+  document.getElementById("qrisExpiredAlert").classList.add("hidden");
+
+  const qrBox = document.getElementById("qrisCanvasBox");
+  qrBox.innerHTML = "";
+  const payload = `GASBAYAR-QRIS|${appState.pendingOrder.target}|RP${appState.pendingOrder.total}|${Date.now()}`;
+
+  if (typeof QRCode !== "undefined") {
+    new QRCode(qrBox, {
+      text: payload,
+      width: 164,
+      height: 164,
+      colorDark: "#0f172a",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  } else {
+    qrBox.innerHTML = `<div class="w-40 h-40 bg-slate-200 flex items-center justify-center text-xs text-slate-600 rounded-xl">QR Simulasi</div>`;
+  }
+
+  const updateTimerText = () => {
+    const mins = String(Math.floor(appState.qrisSecondsLeft / 60)).padStart(2, "0");
+    const secs = String(appState.qrisSecondsLeft % 60).padStart(2, "0");
+    document.getElementById("qrisTimerDisplay").textContent = `${mins}:${secs}`;
+  };
+  updateTimerText();
+
+  appState.qrisInterval = setInterval(() => {
+    appState.qrisSecondsLeft -= 1;
+    if (appState.qrisSecondsLeft <= 0) {
+      stopQrisTimer();
+      document.getElementById("qrisTimerDisplay").textContent = "00:00";
+      document.getElementById("qrisExpiredAlert").classList.remove("hidden");
+    } else {
+      updateTimerText();
+    }
+  }, 1000);
+}
+
+function stopQrisTimer() {
+  if (appState.qrisInterval) {
+    clearInterval(appState.qrisInterval);
+    appState.qrisInterval = null;
+  }
+}
+
+function renderTellerDetails() {
+  appState.generatedTellerCode = generateTellerCode();
+  document.getElementById("tellerCodeDisplay").textContent = appState.generatedTellerCode;
+  document.getElementById("tellerBranchList").innerHTML = TELLER_BRANCHES.map((b) => `
+    <li class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+      <p class="font-bold text-slate-800 dark:text-slate-100">${b.name}</p>
+      <p class="text-[11px] text-slate-500 mt-0.5">${b.address}</p>
+    </li>
+  `).join("");
+}
+
+function processPayment() {
+  const order = appState.pendingOrder;
+  if (!order) return;
+
+  // Edge Case: Klik bayar tanpa memilih metode pembayaran
+  if (!appState.selectedPayMethod) {
+    document.getElementById("payMethodError").classList.remove("hidden");
+    showToast("Pilih metode pembayaran (VA, QRIS, atau Teller) terlebih dahulu!", "error");
+    return;
+  }
+
+  // Edge Case: QRIS sudah expired
+  if (appState.selectedPayMethod === "qris" && appState.qrisSecondsLeft <= 0) {
+    showToast("Kode QRIS sudah kedaluwarsa. Klik 'Buat QR Baru' terlebih dahulu.", "error");
+    return;
+  }
+
+  // Cek Saldo Simulasi jika toggle aktif
+  const useBalance = document.getElementById("useBalanceToggle").checked;
+  if (useBalance && appState.balance < order.total) {
+    showToast("Saldo simulasi tidak mencukupi. Isi saldo terlebih dahulu atau matikan opsi potong saldo.", "error");
+    return;
+  }
+
+  // Tampilkan Loading State realistis (1.2 detik)
+  const btn = document.getElementById("btnConfirmPay");
+  btn.disabled = true;
+  document.getElementById("checkoutProcessing").classList.remove("hidden");
+
+  setTimeout(() => {
+    // 1. Potong saldo simulasi jika aktif
+    if (useBalance) {
+      appState.balance -= order.total;
+      updateBalanceUI();
+    }
+
+    // 2. Tandai tagihan / SPP menjadi LUNAS di state & LocalStorage
+    if (order.type === "general_bill") {
+      appState.bills[order.billCat][order.billKey].status = "paid";
+    } else if (order.type === "spp_nim") {
+      const student = appState.bills.sppByNim[order.nim];
+      student.installments.forEach((inst) => {
+        if (order.installmentIds.includes(inst.id)) inst.status = "paid";
+      });
+      appState.selectedSppIds = [];
+    } else if (order.type === "spp_code") {
+      appState.bills.sppByCode[order.sppCode].status = "paid";
+    }
+    saveStorage(STORAGE_KEYS.BILLS, appState.bills);
+
+    // 3. Susun objek transaksi & simpan ke riwayat
+    const methodMap = {
+      va: { group: "Virtual Account", label: `Virtual Account (${document.getElementById("vaBankSelect").value})`, code: appState.generatedVA },
+      qris: { group: "QRIS", label: "QRIS Nasional", code: "QRIS-INSTANT" },
+      teller: { group: "Teller / Kasir", label: "Bayar di Teller / Kasir", code: appState.generatedTellerCode }
+    };
+    const mInfo = methodMap[appState.selectedPayMethod];
+
+    const tx = {
+      id: generateTxId(),
+      date: new Date().toISOString(),
+      category: order.category,
+      title: order.title,
+      target: order.target,
+      detail: order.detail,
+      subtotal: order.subtotal,
+      adminFee: order.adminFee,
+      total: order.total,
+      methodGroup: mInfo.group,
+      methodLabel: mInfo.label,
+      paymentCode: mInfo.code,
+      paidWithBalance: useBalance,
+      payerName: appState.user ? appState.user.name : "Tamu Simulasi",
+      status: "Berhasil"
+    };
+
+    appState.history.unshift(tx);
+    saveStorage(STORAGE_KEYS.HISTORY, appState.history);
+
+    // 4. Refresh UI halaman terkait
+    closeCheckoutModal();
+    renderDashboard();
+    if (order.type === "general_bill") selectBillCategory(order.billCat);
+    if (order.type === "spp_nim") renderSppInstallmentTable(order.nim);
+    if (order.type === "spp_code") document.getElementById("sppKodeResult").innerHTML = "";
+
+    showToast("Pembayaran berhasil! Bukti transaksi telah diterbitkan.", "success");
+    openReceiptModal(tx);
+  }, 1200);
+}
+
+// ==================== RECEIPT MODAL (PRINT & PDF) ====================
+function initReceiptModal() {
+  document.getElementById("btnCloseReceipt").addEventListener("click", closeReceiptModal);
+  document.getElementById("btnPrintReceipt").addEventListener("click", () => window.print());
+  document.getElementById("btnDownloadPdf").addEventListener("click", () => {
+    if (appState.lastReceiptTx) downloadReceiptPDF(appState.lastReceiptTx);
+  });
+}
+
+function openReceiptModal(tx) {
+  appState.lastReceiptTx = tx;
+  document.getElementById("receiptBody").innerHTML = `
+    <div class="flex justify-between"><span class="text-slate-500">ID Transaksi</span><span class="font-mono font-bold">${tx.id}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Waktu</span><span class="font-semibold">${formatDateTime(tx.date)}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Pembayar</span><span class="font-semibold">${escapeHtml(tx.payerName)}</span></div>
+    <hr class="border-dashed border-slate-200 dark:border-slate-700 my-2" />
+    <div class="flex justify-between"><span class="text-slate-500">Kategori</span><span class="font-bold">${escapeHtml(tx.category)}</span></div>
+    <div class="flex justify-between gap-4"><span class="text-slate-500 shrink-0">Layanan</span><span class="font-semibold text-right">${escapeHtml(tx.title)}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">No. Tujuan / ID</span><span class="font-mono font-bold">${escapeHtml(tx.target)}</span></div>
+    <div class="flex justify-between gap-4"><span class="text-slate-500 shrink-0">Metode</span><span class="font-semibold text-right">${escapeHtml(tx.methodLabel)}</span></div>
+    ${tx.paymentCode ? `<div class="flex justify-between"><span class="text-slate-500">Ref / VA</span><span class="font-mono font-semibold">${escapeHtml(tx.paymentCode)}</span></div>` : ""}
+    <hr class="border-dashed border-slate-200 dark:border-slate-700 my-2" />
+    <div class="flex justify-between"><span class="text-slate-500">Subtotal</span><span>${formatRupiah(tx.subtotal)}</span></div>
+    <div class="flex justify-between"><span class="text-slate-500">Biaya Admin</span><span>${formatRupiah(tx.adminFee)}</span></div>
+    <div class="flex justify-between text-sm font-extrabold pt-1 text-brand-600 dark:text-brand-400">
+      <span>TOTAL BAYAR</span><span>${formatRupiah(tx.total)}</span>
+    </div>
+  `;
+
+  const modal = document.getElementById("receiptModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeReceiptModal() {
+  const modal = document.getElementById("receiptModal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+/** Dipanggil dari tombol tabel riwayat / dashboard */
+window.openReceiptById = function (txId) {
+  const found = appState.history.find((t) => t.id === txId);
+  if (found) openReceiptModal(found);
+};
+
+// ==================== SECTION 5: RIWAYAT TRANSAKSI & CHART.JS ====================
+function initHistorySection() {
+  ["historySearch", "historyFilterCat", "historyFilterMethod"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", renderHistoryTable);
+  });
+
+  document.getElementById("btnClearHistory").addEventListener("click", () => {
+    if (appState.history.length === 0) {
+      showToast("Riwayat transaksi sudah kosong.", "info");
+      return;
+    }
+    openConfirmModal(
+      "Hapus Semua Riwayat?",
+      "Seluruh catatan histori transaksi yang tersimpan di browser akan dihapus permanen.",
+      () => {
+        appState.history = [];
+        saveStorage(STORAGE_KEYS.HISTORY, []);
+        renderHistorySection();
+        renderDashboard();
+        showToast("Riwayat transaksi berhasil dikosongkan.", "success");
+      }
+    );
+  });
+}
+
+function renderHistorySection() {
+  const total = appState.history.reduce((s, t) => s + t.total, 0);
+  const count = appState.history.length;
+  const avg = count > 0 ? Math.round(total / count) : 0;
+
+  document.getElementById("historyTotalSpent").textContent = formatRupiah(total);
+  document.getElementById("historySuccessCount").textContent = `${count} Transaksi`;
+  document.getElementById("historyAvgTx").textContent = formatRupiah(avg);
+
+  renderHistoryTable();
+  renderHistoryChart();
+}
+
+function renderHistoryTable() {
+  const query = document.getElementById("historySearch").value.trim().toLowerCase();
+  const cat = document.getElementById("historyFilterCat").value;
+  const method = document.getElementById("historyFilterMethod").value;
+
+  const filtered = appState.history.filter((tx) => {
+    const matchQuery = !query || tx.id.toLowerCase().includes(query) || tx.title.toLowerCase().includes(query) || tx.target.toLowerCase().includes(query);
+    const matchCat = cat === "all" || tx.category === cat;
+    const matchMethod = method === "all" || tx.methodGroup === method;
+    return matchQuery && matchCat && matchMethod;
+  });
+
+  const tbody = document.getElementById("historyTableBody");
+  const empty = document.getElementById("historyEmptyState");
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = "";
+    empty.classList.remove("hidden");
+    return;
+  }
+  empty.classList.add("hidden");
+
+  tbody.innerHTML = filtered.map((tx) => `
+    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+      <td class="px-5 py-3.5">
+        <p class="font-mono font-bold text-xs">${tx.id}</p>
+        <p class="text-[11px] text-slate-400">${formatDateTime(tx.date)}</p>
+      </td>
+      <td class="px-5 py-3.5">
+        <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-brand-300 mb-0.5">${escapeHtml(tx.category)}</span>
+        <p class="font-semibold text-xs sm:text-sm">${escapeHtml(tx.title)}</p>
+        <p class="text-[11px] text-slate-500 font-mono">${escapeHtml(tx.target)}</p>
+      </td>
+      <td class="px-5 py-3.5 text-xs font-medium">${escapeHtml(tx.methodLabel)}</td>
+      <td class="px-5 py-3.5 text-right font-extrabold">${formatRupiah(tx.total)}</td>
+      <td class="px-5 py-3.5 text-center">
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">${tx.status}</span>
+      </td>
+      <td class="px-5 py-3.5 text-center">
+        <button onclick="openReceiptById('${tx.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-600 hover:text-white text-xs font-bold transition">
+          <i class="fa-solid fa-receipt mr-1"></i> Struk
+        </button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function renderHistoryChart() {
+  const canvas = document.getElementById("expenseChart");
+  if (!canvas || typeof Chart === "undefined") return;
+
+  if (expenseChartInstance) {
+    expenseChartInstance.destroy();
+  }
+
+  const grouped = {};
+  appState.history.forEach((tx) => {
+    grouped[tx.category] = (grouped[tx.category] || 0) + tx.total;
+  });
+
+  const labels = Object.keys(grouped);
+  const data = Object.values(grouped);
+  const isDark = document.documentElement.classList.contains("dark");
+
+  expenseChartInstance = new Chart(canvas, {
+    type: "doughnut",
+    data: {
+      labels: labels.length ? labels : ["Belum Ada Transaksi"],
+      datasets: [{
+        data: data.length ? data : [1],
+        backgroundColor: labels.length
+          ? ["#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6"]
+          : [isDark ? "#1e293b" : "#e2e8f0"],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "65%",
+      plugins: {
+        legend: {
+          position: "right",
+          labels: {
+            color: isDark ? "#cbd5e1" : "#334155",
+            font: { family: "Plus Jakarta Sans", size: 11, weight: "600" },
+            boxWidth: 12
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => labels.length ? ` ${ctx.label}: ${formatRupiah(ctx.raw)}` : " Belum ada data"
+          }
+        }
+      }
+    }
+  });
+}
+
+// ==================== SECTION 6: PROFIL & FAKE LOGIN ====================
+function initProfileSection() {
+  document.getElementById("loginForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = document.getElementById("loginName").value.trim();
+    const email = document.getElementById("loginEmail").value.trim();
+    if (!name || !email) {
+      showToast("Nama dan email wajib diisi.", "error");
+      return;
+    }
+    appState.user = { name, email };
+    saveStorage(STORAGE_KEYS.USER, appState.user);
+    updateUserUI();
+    renderDashboard();
+    showToast(`Selamat datang, ${name}!`, "success");
+  });
+
+  document.getElementById("btnLogout").addEventListener("click", () => {
+    appState.user = null;
+    localStorage.removeItem(STORAGE_KEYS.USER);
+    updateUserUI();
+    renderDashboard();
+    showToast("Anda telah keluar dari akun simulasi.", "info");
+  });
+
+  document.getElementById("btnResetAllData").addEventListener("click", () => {
+    openConfirmModal(
+      "Reset Semua Data Demo?",
+      "Saldo akan kembali ke Rp 5.000.000, status tagihan & SPP kembali seperti awal, dan riwayat dikosongkan.",
+      () => {
+        appState.balance = 5000000;
+        appState.history = [];
+        appState.bills = deepClone(INITIAL_BILL_DATA);
+        appState.selectedSppIds = [];
+        saveStorage(STORAGE_KEYS.BALANCE, appState.balance);
+        saveStorage(STORAGE_KEYS.HISTORY, []);
+        saveStorage(STORAGE_KEYS.BILLS, appState.bills);
+        updateBalanceUI();
+        renderDashboard();
+        selectBillCategory(appState.activeBillCategory);
+        document.getElementById("sppNimResult").innerHTML = "";
+        document.getElementById("sppKodeResult").innerHTML = "";
+        showToast("Semua data simulasi telah direset ke kondisi awal.", "success");
+      }
+    );
+  });
+}
+
+function updateUserUI() {
+  const user = appState.user;
+  const initial = user ? user.name.charAt(0).toUpperCase() : "G";
+
+  document.getElementById("sidebarAvatar").textContent = initial;
+  document.getElementById("sidebarUserName").textContent = user ? user.name : "Tamu Simulasi";
+  document.getElementById("sidebarUserStatus").textContent = user ? user.email : "Klik untuk Login";
+
+  document.getElementById("profileLoggedOutView").classList.toggle("hidden", !!user);
+  document.getElementById("profileLoggedInView").classList.toggle("hidden", !user);
+
+  if (user) {
+    document.getElementById("profileAvatarDisplay").textContent = initial;
+    document.getElementById("profileNameDisplay").textContent = user.name;
+    document.getElementById("profileEmailDisplay").textContent = user.email;
+    document.getElementById("profileBalanceDisplay").textContent = formatRupiah(appState.balance);
+  }
+}
+
+// ==================== SECTION 7: BANTUAN / FAQ & REFERENSI DUMMY ====================
+function initHelpSection() {
+  const faqEl = document.getElementById("faqContainer");
+  faqEl.innerHTML = FAQ_ITEMS.map((item) => `
+    <details class="group rounded-xl border border-slate-200 dark:border-slate-800 p-4 open:bg-slate-50 dark:open:bg-slate-800/40">
+      <summary class="font-bold text-sm cursor-pointer flex items-center justify-between list-none">
+        <span>${item.q}</span>
+        <i class="fa-solid fa-chevron-down text-xs text-slate-400 group-open:rotate-180 transition"></i>
+      </summary>
+      <p class="text-xs text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">${item.a}</p>
+    </details>
+  `).join("");
+
+  const refEl = document.getElementById("dummyReferenceTable");
+  refEl.innerHTML = `
+    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1.5">
+      <p class="font-bold text-brand-600 dark:text-brand-400">Listrik PLN (6 Data)</p>
+      <p class="font-mono">512345678901 – 512345678905 (Belum Lunas)</p>
+      <p class="font-mono text-emerald-600">512345678906 (Contoh Sudah Lunas)</p>
+    </div>
+    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1.5">
+      <p class="font-bold text-brand-600 dark:text-brand-400">PDAM & Internet</p>
+      <p class="font-mono">PDAM: 1002345678, 1002345679, 1002345680</p>
+      <p class="font-mono">Internet: 122400889901 – 122400889904</p>
+    </div>
+    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1.5">
+      <p class="font-bold text-brand-600 dark:text-brand-400">Seminar / Event (Alphanumeric)</p>
+      <p class="font-mono">SEM2026WEB01, CONF2026AI99, WKSPUIUX2026</p>
+    </div>
+    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1.5">
+      <p class="font-bold text-brand-600 dark:text-brand-400">Biaya Kuliah / SPP (NIM & Kode Tagihan)</p>
+      <p class="font-mono">NIM: 231011400001, 231011400002, 231011400003</p>
+      <p class="font-mono">Kode: 986248962486438, 986248962486439</p>
+    </div>
+  `;
+}
+
+// ==================== CONFIRM MODAL HELPER ====================
+function initConfirmModal() {
+  document.getElementById("btnConfirmCancel").addEventListener("click", closeConfirmModal);
+  document.getElementById("btnConfirmOk").addEventListener("click", () => {
+    if (typeof confirmCallback === "function") confirmCallback();
+    closeConfirmModal();
+  });
+}
+
+function openConfirmModal(title, message, onConfirm) {
+  document.getElementById("confirmTitle").textContent = title;
+  document.getElementById("confirmMessage").textContent = message;
+  confirmCallback = onConfirm;
+  const modal = document.getElementById("confirmModal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeConfirmModal() {
+  const modal = document.getElementById("confirmModal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  confirmCallback = null;
+}
+  </script>
+</body>
+</html>
