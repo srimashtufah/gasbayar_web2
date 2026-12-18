@@ -8,9 +8,8 @@ Aplikasi ini dirancang dengan fokus optimasi **tampilan Desktop** (*sidebar navi
 
 ## Link Demo & Video Tutorial
 
-- **Live Demo (GitHub Pages):** [https://srimashtufah.github.io/GasBayar/](https://srimashtufah.github.io/GasBayar/)
-- **Repositori GitHub:** [https://github.com/srimashtufah/GasBayar](https://github.com/srimashtufah/GasBayar)
-- **Video Tutorial (YouTube, maks. 5 menit):** *(Tambahkan link video YouTube Anda di sini)*
+- **Live Demo (GitHub Pages):** ([https://srimashtufah.github.io/GasBayar/](https://srimashtufah.github.io/gasbayar_web2/)
+- **Repositori GitHub:**([https://github.com/srimashtufah/GasBayar](https://github.com/srimashtufah/gasbayar_web2)
 
 ---
 
